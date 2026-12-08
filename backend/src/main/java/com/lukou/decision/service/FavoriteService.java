@@ -30,6 +30,7 @@ public class FavoriteService {
     private final FavoriteMapper favoriteMapper;
     private final PostMapper postMapper;
     private final PostService postService;
+    private final RateLimitService rateLimit;
 
     /** 切换收藏状态，返回切换后的结果 */
     @Transactional
@@ -52,6 +53,8 @@ public class FavoriteService {
         f.setTargetType(TYPE_POST);
         f.setTargetId(postId);
         try {
+            rateLimit.checkLike(userId);
+
             favoriteMapper.insert(f);
             return true;
         } catch (DuplicateKeyException e) {

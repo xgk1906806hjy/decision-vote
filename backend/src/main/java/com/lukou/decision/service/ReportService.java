@@ -37,6 +37,7 @@ public class ReportService {
     private final PostMapper postMapper;
     private final CommentMapper commentMapper;
     private final ContentAuditService audit;
+    private final RateLimitService rateLimit;
 
     @Transactional
     public void create(ReportReq req, Long userId) {
@@ -66,6 +67,8 @@ public class ReportService {
         report.setUserId(userId);
         report.setReason(req.getReason().trim());
         report.setHandled(0);
+        rateLimit.checkReport(userId);
+
         reportMapper.insert(report);
     }
 

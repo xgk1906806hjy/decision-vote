@@ -32,6 +32,7 @@ public class CommentService {
     private final UserMapper userMapper;
     private final ContentAuditService audit;
     private final NoticeService noticeService;
+    private final RateLimitService rateLimit;
 
     @Transactional
     public CommentVO create(Long postId, CommentReq req, Long userId) {
@@ -47,6 +48,8 @@ public class CommentService {
             throw new BusinessException("回答者身份不合法");
         }
         audit.check(req.getContent());
+
+        rateLimit.checkComment(userId);
 
         Comment c = new Comment();
         c.setPostId(postId);
@@ -86,6 +89,8 @@ public class CommentService {
         if (c == null || (c.getStatus() != null && c.getStatus() == 0)) {
             throw new BusinessException(404, "这条建议不存在");
         }
+        rateLimit.checkLike(userId);
+
         CommentLike like = new CommentLike();
         like.setCommentId(commentId);
         like.setUserId(userId);

@@ -22,4 +22,7 @@ public class UploadProperties {
 
     /** 单张头像大小上限（MB） */
     private int avatarMaxMb = 2;
+
+    /** 未被任何用户引用、且超过这么多天的头像文件会被清理（T-19） */
+    private int avatarCleanDays = 7;
 }

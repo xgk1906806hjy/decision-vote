@@ -33,6 +33,7 @@ public class PostService {
     private final ContentAuditService audit;
     private final SceneService sceneService;
     private final ExperienceService experienceService;
+    private final RateLimitService rateLimit;
 
     @Transactional
     public Long create(CreatePostReq req, Long userId) {
@@ -82,6 +83,9 @@ public class PostService {
         if (req.getFollowUpMonths() != null && FOLLOW_UP_MONTHS.contains(req.getFollowUpMonths())) {
             followUpMonths = req.getFollowUpMonths();
         }
+
+        // 频控放在全部校验之后：参数不合法不该消耗额度（T-16）
+        rateLimit.checkPost(userId);
 
         Post post = new Post();
         post.setUserId(userId);

@@ -38,6 +38,7 @@ public class SolutionService {
     private final UserMapper userMapper;
     private final ContentAuditService audit;
     private final NoticeService noticeService;
+    private final RateLimitService rateLimit;
 
     @Transactional
     public Long create(Long postId, SolutionReq req, Long userId) {
@@ -46,6 +47,8 @@ public class SolutionService {
             throw new BusinessException(404, "这个话题不存在");
         }
         audit.check(req.getContent());
+        rateLimit.checkSolution(userId);
+
         Solution s = new Solution();
         s.setPostId(postId);
         s.setUserId(userId);
@@ -125,6 +128,8 @@ public class SolutionService {
         if (s == null || (s.getStatus() != null && s.getStatus() == 0)) {
             throw new BusinessException(404, "方案不存在");
         }
+        rateLimit.checkLike(userId);
+
         SolutionLike like = new SolutionLike();
         like.setSolutionId(solutionId);
         like.setUserId(userId);

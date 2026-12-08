@@ -20,6 +20,7 @@ public class VoteService {
     private final VoteMapper voteMapper;
     private final PostMapper postMapper;
     private final OptionMapper optionMapper;
+    private final RateLimitService rateLimit;
 
     @Transactional
     public void vote(Long postId, Long optionId, Long userId) {
@@ -37,6 +38,8 @@ public class VoteService {
         if (option == null || !option.getPostId().equals(postId)) {
             throw new BusinessException("选项不存在");
         }
+
+        rateLimit.checkVote(userId);
 
         Vote vote = new Vote();
         vote.setPostId(postId);

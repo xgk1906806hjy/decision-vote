@@ -68,8 +68,20 @@ app:
     batch-size: ${FOLLOW_UP_BATCH_SIZE:50}
     # 单用户最多囤积的提醒次数
     max-remain: ${FOLLOW_UP_MAX_REMAIN:10}
+    # 同一条回访最多催几次、两次之间至少隔几天
+    max-remind: ${FOLLOW_UP_MAX_REMIND:3}
+    remind-interval-days: ${FOLLOW_UP_REMIND_INTERVAL_DAYS:2}
     # true 时只打印日志不真发，联调用
     dry-run: ${FOLLOW_UP_DRY_RUN:false}
+  rate-limit:
+    # 单机内存滑动窗口限流，按「用户 + 动作」每小时计数；本地压测可设 false
+    enabled: ${RATE_LIMIT_ENABLED:true}
+    post-per-hour: ${RATE_LIMIT_POST:5}
+    vote-per-hour: ${RATE_LIMIT_VOTE:30}
+    comment-per-hour: ${RATE_LIMIT_COMMENT:30}
+    solution-per-hour: ${RATE_LIMIT_SOLUTION:20}
+    report-per-hour: ${RATE_LIMIT_REPORT:10}
+    like-per-hour: ${RATE_LIMIT_LIKE:120}
   upload:
     # 头像落盘目录，相对路径按进程工作目录解析
     dir: ${UPLOAD_DIR:./uploads}

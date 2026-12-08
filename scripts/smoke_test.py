@@ -592,6 +592,56 @@ def main():
           after_case is not None and after_case["similarity"] > base_score,
           f"{base_score} -> {after_case and after_case['similarity']}")
 
+    print("27. 接口频控")
+    # A 在本轮已成功发帖 5 次（上限 5/时），第 6 次应被 429 拦下
+    try:
+        call("POST", "/posts", {
+            "title": "第 6 次发帖（频控冒烟 " + suffix + "）",
+            "content": "这次应该被频控拦住。",
+            "scene": "其他",
+            "options": ["甲", "乙"],
+        }, token_a)
+        check("超过发帖上限被拦截", False, "居然发成功了")
+    except RuntimeError as exc:
+        check("超过发帖上限被拦截", "429" in str(exc) or "频繁" in str(exc), str(exc))
+
+    e = call("POST", "/auth/login", {"code": "smoke-e-" + suffix})
+    token_e = e["token"]
+    e_post = call("POST", "/posts", {
+        "title": "新用户发帖（频控冒烟 " + suffix + "）",
+        "content": "别人被限流不该影响我。",
+        "scene": "其他",
+        "options": ["甲", "乙"],
+    }, token_e)
+    check("频控按用户隔离，新用户不受影响", bool(e_post["id"]))
+
+    print("28. 头像复核与孤儿清理")
+    try:
+        call("GET", "/admin/media-checks")
+        check("头像复核列表需要管理员令牌", False, "居然拿到了")
+    except RuntimeError:
+        check("头像复核列表需要管理员令牌", True)
+
+    media = call("GET", "/admin/media-checks?scope=all&page=1&size=10",
+                 headers={"X-Admin-Token": admin})
+    check("头像复核列表可调用", isinstance(media["list"], list), str(media))
+    try:
+        call("POST", "/admin/media-checks/99999999/resolve", {"action": "pass"},
+             headers={"X-Admin-Token": admin})
+        check("复核不存在的记录被拒绝", False, "居然成功了")
+    except RuntimeError:
+        check("复核不存在的记录被拒绝", True)
+    try:
+        call("POST", "/admin/media-checks/1/resolve", {"action": "bogus"},
+             headers={"X-Admin-Token": admin})
+        check("非法复核动作被拒绝", False, "居然成功了")
+    except RuntimeError:
+        check("非法复核动作被拒绝", True)
+
+    clean = call("POST", "/admin/avatar-clean", headers={"X-Admin-Token": admin})
+    check("孤儿头像清理可手动触发",
+          isinstance(clean, dict) and "scanned" in clean and "deleted" in clean, str(clean))
+
     print()
     if FAILED:
         print(f"结果：{len(FAILED)} 项失败 -> {FAILED}")
