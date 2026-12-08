@@ -96,13 +96,13 @@ public class FollowUpReminderService {
             Post post = postMap.get(fu.getPostId());
             if (post == null) {
                 // 帖子已删或已隐藏，标记掉避免每轮重复扫描
-                markReminded(fu.getId());
+                markReminded(fu);
                 skipped++;
                 continue;
             }
             String openid = openidMap.get(fu.getUserId());
             if (openid == null) {
-                markReminded(fu.getId());
+                markReminded(fu);
                 skipped++;
                 continue;
             }
@@ -123,12 +123,12 @@ public class FollowUpReminderService {
                     openid, props.getFollowUpTemplateId(), buildPage(post.getId()), data);
             if (result.ok()) {
                 subscribeService.consume(fu.getUserId());
-                markReminded(fu.getId());
+                markReminded(fu);
                 sent++;
             } else if (result.shouldStopReminding()) {
                 // 用户拒收或模板参数错误：作废额度并标记，避免每轮都撞同一面墙
                 subscribeService.clear(fu.getUserId());
-                markReminded(fu.getId());
+                markReminded(fu);
                 failed++;
             } else {
                 failed++;
@@ -168,23 +168,37 @@ public class FollowUpReminderService {
         return text.length() <= max ? text : text.substring(0, max - 1) + "…";
     }
 
+    /**
+     * 待催办列表：未填 + 到期 + 还没催够次数 + 距上次提醒超过间隔天数。
+     *
+     * <p>T-14：以前 {@code reminded_at} 非空就永久跳过，用户点开没填就再也不催了。
+     * 现在最多催 {@code maxRemind} 次、每次间隔 {@code remindIntervalDays} 天，
+     * 填了（answered_at 非空）或催满即停。</p>
+     */
     private List<FollowUp> dueList(int limit) {
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime earliest = now.minusDays(Math.max(1, props.getMaxAgeDays()));
+        LocalDateTime quietBefore = now.minusDays(Math.max(1, props.getRemindIntervalDays()));
         return followUpMapper.selectList(new LambdaQueryWrapper<FollowUp>()
                 .isNull(FollowUp::getAnsweredAt)
-                .isNull(FollowUp::getRemindedAt)
                 .isNotNull(FollowUp::getDueAt)
                 .le(FollowUp::getDueAt, now)
                 .ge(FollowUp::getDueAt, earliest)
+                .and(w -> w.isNull(FollowUp::getRemindCount)
+                        .or().lt(FollowUp::getRemindCount, Math.max(1, props.getMaxRemind())))
+                .and(w -> w.isNull(FollowUp::getRemindedAt)
+                        .or().le(FollowUp::getRemindedAt, quietBefore))
                 .orderByAsc(FollowUp::getDueAt)
                 .last("limit " + Math.max(1, Math.min(limit, 200))));
     }
 
-    private void markReminded(Long followUpId) {
+    /** 记录一次提醒：累加次数 + 刷新时间，次数到上限后自然不再进入 dueList */
+    private void markReminded(FollowUp fu) {
+        int count = fu.getRemindCount() == null ? 0 : fu.getRemindCount();
         FollowUp update = new FollowUp();
-        update.setId(followUpId);
+        update.setId(fu.getId());
         update.setRemindedAt(LocalDateTime.now());
+        update.setRemindCount(count + 1);
         followUpMapper.updateById(update);
     }
 

@@ -89,6 +89,7 @@
         <view class="card outcome-card" wx:if="{{post.outcome}}">
             <view class="flex-row">
                 <text class="section-title">发起者的结局</text>
+                <text class="outcome-round" wx:if="{{post.followUpRound > 1}}">第 {{post.followUpRound}} 次回访</text>
                 <view class="spacer"></view>
                 <text class="outcome-tag outcome-{{post.outcome}}">{{post.outcomeLabel}}</text>
             </view>

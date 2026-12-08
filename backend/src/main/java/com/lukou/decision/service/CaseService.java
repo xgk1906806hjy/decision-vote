@@ -44,9 +44,7 @@ public class CaseService {
      * outcome 取 worth / regret / watching / unknown（unknown 表示结局未填），空表示不限。
      */
     public PageResult<CaseVO> list(int page, int size, String scene, String keyword, String outcome) {
-        List<FollowUp> answered = followUpMapper.selectList(new LambdaQueryWrapper<FollowUp>()
-                .isNotNull(FollowUp::getAnsweredAt)
-                .orderByDesc(FollowUp::getAnsweredAt));
+        List<FollowUp> answered = latestAnswered();
         if (answered.isEmpty()) {
             return new PageResult<>(List.of(), 0, page, size, false);
         }
@@ -78,6 +76,27 @@ public class CaseService {
         int from = Math.min((page - 1) * size, all.size());
         int to = Math.min(from + size, all.size());
         return new PageResult<>(all.subList(from, to), all.size(), page, size, to < all.size());
+    }
+
+    /**
+     * 每帖只取最新一轮已答的回访记录。多轮追踪后同一帖会有多行（round 1/2/3），
+     * 不去重会让案例库出现重复卡片、统计口径翻倍。
+     */
+    private List<FollowUp> latestAnswered() {
+        List<FollowUp> all = followUpMapper.selectList(new LambdaQueryWrapper<FollowUp>()
+                .isNotNull(FollowUp::getAnsweredAt)
+                .orderByDesc(FollowUp::getAnsweredAt));
+        Map<Long, FollowUp> byPost = new LinkedHashMap<>();
+        for (FollowUp fu : all) {
+            FollowUp prev = byPost.get(fu.getPostId());
+            if (prev == null || FollowUpService.roundOf(fu) > FollowUpService.roundOf(prev)) {
+                byPost.put(fu.getPostId(), fu);
+            }
+        }
+        List<FollowUp> result = new ArrayList<>(byPost.values());
+        // 取到最大轮后顺序会乱，按回访时间重新倒序，保证案例库「最近有结果」的排前面
+        result.sort(Comparator.comparing(FollowUp::getAnsweredAt).reversed());
+        return result;
     }
 
     /**
@@ -125,8 +144,7 @@ public class CaseService {
      * 只统计已回访且未删除的决策；outcome 为空的记录计入 total，不计入三类比例。
      */
     public CaseStatsVO stats(String scene) {
-        List<FollowUp> answered = followUpMapper.selectList(new LambdaQueryWrapper<FollowUp>()
-                .isNotNull(FollowUp::getAnsweredAt));
+        List<FollowUp> answered = latestAnswered();
         CaseStatsVO result = new CaseStatsVO();
         result.setScenes(List.of());
         if (answered.isEmpty()) {

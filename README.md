@@ -158,7 +158,7 @@ decision-vote/
 │       ├── privacy/                  隐私政策全文
 │       └── notices/                  站内通知（采纳 / 建议 / 举报回执）
 ├── scripts/
-│   ├── smoke_test.py                 接口链路自测（95 项断言，可传根地址跑远程）
+│   ├── smoke_test.py                 接口链路自测（108 项断言，可传根地址跑远程）
 │   ├── server_setup.sh               服务器一键部署（Nginx + systemd + 库 + 备份，幂等）
 │   ├── tunnel.sh                     公网隧道（域名轮换时自动写回 config.js）
 │   └── usb.sh                        USB 直连（adb reverse，手机走流量时最稳）
@@ -423,7 +423,7 @@ systemctl restart decision-vote
 | 后端接口 | ✅ 15 个 Controller、33 个接口，编译通过 |
 | 数据库 | ✅ 15 张表，已初始化 |
 | 小程序页面 | ✅ 首页 / 详情 / 发起 / 案例库 / 我的 / 登录 / 用户协议 / 隐私政策 八页齐全 |
-| 接口联调 | ✅ `smoke_test.py` 95 项断言全通过 |
+| 接口联调 | ✅ `smoke_test.py` 108 项断言全通过 |
 | 真机验证 | ✅ 真机走公网服务器跑通（首页、详情、登录、头像均正常） |
 | 生产部署 | ✅ 已部署到公网服务器（Nginx 反代 + systemd + 每日备份），`scripts/server_setup.sh` 幂等可重跑 |
 | 视觉 | ✅ 暖色调（赤陶橙 + 米白）、应用图标与 tabBar 图标 |

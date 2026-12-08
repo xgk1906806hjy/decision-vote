@@ -496,6 +496,49 @@ def main():
     hot_ids = [p["id"] for p in hot["list"]]
     check("热度排序无重复", len(hot_ids) == len(set(hot_ids)))
 
+    print("24. 多轮回访")
+    first_detail = call("GET", f"/posts/{post_id}", token=token_a)
+    check("首次回访标记为第 1 轮", first_detail["followUpRound"] == 1,
+          f"round={first_detail['followUpRound']}")
+    check("第 1 轮之后仍可继续更新", first_detail["followUpOpen"] is True)
+
+    call("POST", f"/posts/{post_id}/follow-up",
+         {"choseOptionId": option_id, "outcome": "watching",
+          "note": "半年后再看，还在观察中，暂时没后悔。"}, token_a)
+    second_detail = call("GET", f"/posts/{post_id}", token=token_a)
+    check("再次提交进入第 2 轮", second_detail["followUpRound"] == 2,
+          f"round={second_detail['followUpRound']}")
+    check("详情展示最新一轮结局", second_detail["outcome"] == "watching",
+          f"outcome={second_detail['outcome']}")
+    check("结局角标随轮次变化", second_detail["outcomeSlot"] == "第 2 次回访",
+          str(second_detail.get("outcomeSlot")))
+
+    cases_round = call("GET", "/cases?page=1&size=50")
+    same_post = [c for c in cases_round["list"] if c["postId"] == post_id]
+    check("多轮后案例库不重复展示同一帖", len(same_post) == 1, f"出现 {len(same_post)} 次")
+    check("案例库展示最新结局",
+          len(same_post) == 1 and same_post[0]["outcome"] == "watching",
+          str(same_post[0]["outcome"] if same_post else "未找到"))
+    watching_cases = call("GET", "/cases?page=1&size=50&outcome=watching")
+    check("按新结局可筛到该案例", any(c["postId"] == post_id for c in watching_cases["list"]))
+    worth_again = call("GET", "/cases?page=1&size=50&outcome=worth")
+    check("旧结局不再命中该案例", all(c["postId"] != post_id for c in worth_again["list"]))
+
+    print("25. 回访提醒重发")
+    try:
+        call("GET", "/admin/reminders")
+        check("提醒预览需要管理员令牌", False, "居然拿到了候选列表")
+    except RuntimeError:
+        check("提醒预览需要管理员令牌", True)
+    candidates = call("GET", "/admin/reminders?limit=5", headers={"X-Admin-Token": admin})
+    check("提醒预览返回候选列表", isinstance(candidates, list))
+    run_result = call("POST", "/admin/reminders/run", headers={"X-Admin-Token": admin})
+    check("提醒任务返回结构化结果", isinstance(run_result, dict) and "status" in run_result,
+          str(run_result))
+    check("提醒任务不重复发送已填写的记录",
+          run_result.get("sent", 0) == 0 or run_result.get("status") != "ok",
+          str(run_result))
+
     print()
     if FAILED:
         print(f"结果：{len(FAILED)} 项失败 -> {FAILED}")

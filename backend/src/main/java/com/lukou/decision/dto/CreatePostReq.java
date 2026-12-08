@@ -35,4 +35,9 @@ public class CreatePostReq {
 
     @Size(min = 2, max = 6, message = "选项需要 2 到 6 个")
     private List<String> options;
+
+    /**
+     * 回访周期（月），可选 1/3/6/12，默认 3
+     */
+    private Integer followUpMonths;
 }

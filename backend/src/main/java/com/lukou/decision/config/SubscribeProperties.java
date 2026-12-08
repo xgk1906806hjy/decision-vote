@@ -27,6 +27,12 @@ public class SubscribeProperties {
     /** 单个用户可囤积的最大提醒次数，防止刷额度 */
     private int maxRemain = 10;
 
+    /** 同一条回访最多催几次，用户一直不填就停手 */
+    private int maxRemind = 3;
+
+    /** 两次提醒之间至少间隔多少天，避免天天弹 */
+    private int remindIntervalDays = 2;
+
     /** true 时只打印将要发送的内容，不真正调用微信接口 */
     private boolean dryRun = false;
 }

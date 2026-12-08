@@ -20,6 +20,9 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class PostService {
 
+    /** 回访周期可选项（月） */
+    private static final Set<Integer> FOLLOW_UP_MONTHS = Set.of(1, 3, 6, 12);
+
     private final PostMapper postMapper;
     private final OptionMapper optionMapper;
     private final VoteMapper voteMapper;
@@ -73,6 +76,12 @@ public class PostService {
         audit.check(req.getContent());
         clean.forEach(audit::check);
 
+        // 回访周期只允许四档，其余按默认 3 个月处理，避免脏参数写进计划
+        int followUpMonths = 3;
+        if (req.getFollowUpMonths() != null && FOLLOW_UP_MONTHS.contains(req.getFollowUpMonths())) {
+            followUpMonths = req.getFollowUpMonths();
+        }
+
         Post post = new Post();
         post.setUserId(userId);
         post.setTitle(req.getTitle().trim());
@@ -80,6 +89,7 @@ public class PostService {
         post.setScene(scene);
         post.setAnonymous(req.getAnonymous() == null ? 0 : req.getAnonymous());
         post.setStatus("open");
+        post.setFollowUpMonths(followUpMonths);
         post.setViewCount(0);
         if (req.getDeadlineHours() != null && req.getDeadlineHours() > 0) {
             post.setDeadline(LocalDateTime.now().plusHours(req.getDeadlineHours()));
@@ -95,11 +105,12 @@ public class PostService {
             optionMapper.insert(o);
         }
 
-        // 建一条回访计划：三个月后提醒帖主回来填结果
+        // 建第 1 轮回访计划：按用户选的周期提醒帖主回来填结果
         FollowUp fu = new FollowUp();
         fu.setPostId(post.getId());
         fu.setUserId(userId);
-        fu.setDueAt(LocalDateTime.now().plusMonths(3));
+        fu.setRound(1);
+        fu.setDueAt(LocalDateTime.now().plusMonths(followUpMonths));
         followUpMapper.insert(fu);
 
         return post.getId();
@@ -193,15 +204,28 @@ public class PostService {
         vo.setComments(buildComments(comments, userId));
         vo.setCommentsHasMore(vo.getCommentCount() > comments.size());
 
-        // 回访结果
-        FollowUp fu = followUpMapper.selectOne(new LambdaQueryWrapper<FollowUp>()
-                .eq(FollowUp::getPostId, postId).last("limit 1"));
-        if (fu != null && fu.getAnsweredAt() != null) {
-            vo.setChosenOptionId(fu.getChoseOptionId());
-            vo.setOutcome(fu.getOutcome());
-            vo.setOutcomeNote(fu.getNote());
-            vo.setOutcomeSlot(fu.getCreatedAt() == null ? null : "已回访");
+        // 回访结果：多轮追踪下展示「最新一轮已答」的结果，未答的下一轮只标记为可继续更新
+        List<FollowUp> followUps = followUpMapper.selectList(new LambdaQueryWrapper<FollowUp>()
+                .eq(FollowUp::getPostId, postId)
+                .orderByDesc(FollowUp::getRound));
+        FollowUp answered = null;
+        boolean hasPendingRound = false;
+        for (FollowUp f : followUps) {
+            if (f.getAnsweredAt() != null && answered == null) {
+                answered = f;
+            } else if (f.getAnsweredAt() == null) {
+                hasPendingRound = true;
+            }
         }
+        if (answered != null) {
+            int round = FollowUpService.roundOf(answered);
+            vo.setChosenOptionId(answered.getChoseOptionId());
+            vo.setOutcome(answered.getOutcome());
+            vo.setOutcomeNote(answered.getNote());
+            vo.setOutcomeSlot(round <= 1 ? "已回访" : "第 " + round + " 次回访");
+            vo.setFollowUpRound(round);
+        }
+        vo.setFollowUpOpen(hasPendingRound || FollowUpService.roundOf(answered) < FollowUpService.MAX_ROUND);
         return vo;
     }
 

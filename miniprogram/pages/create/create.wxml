@@ -114,6 +114,20 @@
                 <view class="picker-value">{{deadlines[deadlineIndex].label}}</view>
             </picker>
         </view>
+
+        <view class="setting-row setting-row-col">
+            <view class="setting-text">
+                <text class="setting-label">回访时间</text>
+                <text class="setting-desc">到时间提醒你回来填结局，它会让这条决策变成别人的参考</text>
+            </view>
+            <view class="follow-chips">
+                <view class="follow-chip {{followUpMonths === item.value ? 'follow-chip-on' : ''}}"
+                      wx:for="{{followUpOptions}}"
+                      wx:key="value"
+                      data-months="{{item.value}}"
+                      bindtap="onFollowUpTap">{{item.label}}</view>
+            </view>
+        </view>
     </view>
 
     <view class="tip-line">

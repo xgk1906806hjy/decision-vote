@@ -48,6 +48,7 @@ CREATE TABLE IF NOT EXISTS dv_post (
     anonymous     TINYINT      NOT NULL DEFAULT 0 COMMENT '1=匿名展示',
     deadline      DATETIME     DEFAULT NULL COMMENT '投票截止',
     status        VARCHAR(16)  NOT NULL DEFAULT 'open' COMMENT 'open/closed',
+    follow_up_months INT       NOT NULL DEFAULT 3 COMMENT '回访周期（月）：1/3/6/12',
     view_count    INT          NOT NULL DEFAULT 0,
     created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -108,10 +109,12 @@ CREATE TABLE IF NOT EXISTS dv_follow_up (
     note           VARCHAR(1000) DEFAULT NULL,
     due_at         DATETIME    DEFAULT NULL COMMENT '计划回访时间',
     answered_at    DATETIME    DEFAULT NULL,
-    reminded_at    DATETIME    DEFAULT NULL COMMENT '订阅消息提醒时间，非空不再重复推送',
+    reminded_at    DATETIME    DEFAULT NULL COMMENT '最近一次订阅消息提醒时间',
+    round          INT         NOT NULL DEFAULT 1 COMMENT '第几轮回访，支持 3 个月 / 1 年多次追踪',
+    remind_count   INT         NOT NULL DEFAULT 0 COMMENT '已提醒次数，上限 3',
     created_at     DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
-    UNIQUE KEY uk_post (post_id),
+    UNIQUE KEY uk_post_round (post_id, round),
     KEY idx_due (answered_at, due_at)
 ) ENGINE = InnoDB COMMENT ='决策回访';
 
@@ -253,3 +256,9 @@ CREATE TABLE IF NOT EXISTS dv_favorite (
     UNIQUE KEY uk_user_target (user_id, target_type, target_id),
     KEY idx_user_created (user_id, created_at)
 ) ENGINE = InnoDB COMMENT ='收藏';
+
+-- ============================================================
+-- 增量：回访周期可选（T-12）
+-- ============================================================
+
+-- ALTER TABLE dv_post ADD COLUMN follow_up_months INT NOT NULL DEFAULT 3 COMMENT '回访周期（月）';

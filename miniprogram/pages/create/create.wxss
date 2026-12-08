@@ -106,6 +106,39 @@
     padding-bottom: 0;
 }
 
+/* 回访时间：说明在上、选项在下，横排放不下 */
+.setting-row-col {
+    flex-direction: column;
+    align-items: stretch;
+}
+
+.follow-chips {
+    display: flex;
+    margin-top: 18rpx;
+}
+
+.follow-chip {
+    flex: 1;
+    text-align: center;
+    padding: 12rpx 0;
+    margin-right: 14rpx;
+    font-size: 24rpx;
+    color: #7F6C5C;
+    background: #FFFDFB;
+    border: 1rpx solid #F3E6D8;
+    border-radius: 12rpx;
+}
+
+.follow-chip:last-child {
+    margin-right: 0;
+}
+
+.follow-chip-on {
+    color: #ffffff;
+    background: linear-gradient(135deg, #BC5322 0%, #B34E22 100%);
+    border-color: transparent;
+}
+
 .setting-text {
     flex: 1;
     display: flex;

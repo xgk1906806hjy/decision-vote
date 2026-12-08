@@ -23,4 +23,8 @@ public class PostDetailVO extends PostCardVO {
     private String outcome;
     private String outcomeNote;
     private String outcomeSlot;
+    /** 当前展示的是第几轮回访结果（多轮追踪，1 表示首次回访） */
+    private Integer followUpRound;
+    /** 是否还有下一轮待回访（帖主可继续更新近况） */
+    private boolean followUpOpen;
 }

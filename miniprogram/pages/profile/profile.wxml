@@ -144,7 +144,7 @@
                   data-id="{{item.postId}}"
                   bindtap="goDetail">
                 <text class="pending-title">{{item.title}}</text>
-                <text class="muted pending-meta">{{item.dueText || '可以回访了'}}</text>
+                <text class="muted pending-meta">{{item.roundText}} · {{item.dueText || '可以回访了'}}</text>
             </view>
         </view>
 

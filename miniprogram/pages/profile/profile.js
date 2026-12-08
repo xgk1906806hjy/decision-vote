@@ -190,6 +190,7 @@ Page({
             .then((list) => {
                 const pendingList = (list || []).map((item) => Object.assign({}, item, {
                     dueText: item.dueAt ? '应于 ' + formatDate(item.dueAt) + ' 回访' : '可以回访了',
+                    roundText: item.round && item.round > 1 ? '第 ' + item.round + ' 次回访' : '首次回访',
                 }));
                 this.setData({ pendingList });
             })

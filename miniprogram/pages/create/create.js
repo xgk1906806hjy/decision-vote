@@ -9,11 +9,21 @@ const DEADLINES = [
     { label: '7 天', value: 168 },
 ];
 
+// 回访周期：决定了什么时候提醒你回来填结局
+const FOLLOW_UP_OPTIONS = [
+    { label: '1 个月', value: 1 },
+    { label: '3 个月', value: 3 },
+    { label: '6 个月', value: 6 },
+    { label: '1 年', value: 12 },
+];
+
 Page({
     data: {
         scenes: SCENES,
         deadlines: DEADLINES,
         deadlineIndex: 2,
+        followUpOptions: FOLLOW_UP_OPTIONS,
+        followUpMonths: 3,
 
         title: '',
         content: '',
@@ -135,6 +145,10 @@ Page({
         this.setData({ deadlineIndex: Number(e.detail.value) });
     },
 
+    onFollowUpTap(e) {
+        this.setData({ followUpMonths: Number(e.currentTarget.dataset.months) });
+    },
+
     // ---------- 选项 ----------
     onOptionInput(e) {
         const index = Number(e.currentTarget.dataset.index);
@@ -224,6 +238,7 @@ Page({
         if (deadline && deadline.value) {
             payload.deadlineHours = deadline.value;
         }
+        payload.followUpMonths = this.data.followUpMonths;
 
         this.setData({ submitting: true });
         api.createPost(payload)

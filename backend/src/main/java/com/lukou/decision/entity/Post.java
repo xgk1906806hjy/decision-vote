@@ -22,6 +22,8 @@ public class Post {
     private Integer anonymous;
     private LocalDateTime deadline;
     private String status;
+    /** 回访周期（月）：1/3/6/12 */
+    private Integer followUpMonths;
     private Integer viewCount;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
