@@ -311,6 +311,65 @@ Page({
     },
 
     /** 举报帖子 */
+    // ---------- 删除自己的内容 ----------
+    /** 删除自己发起的决策：软删，返回上一页 */
+    onDeletePost() {
+        wx.showModal({
+            title: '删除决策',
+            content: '删除后这条决策将从信息流和案例库中消失，已有的投票与方案记录会保留但不再展示。确定删除吗？',
+            confirmText: '删除',
+            confirmColor: '#B9562C',
+            success: (res) => {
+                if (!res.confirm) return;
+                api.deletePost(this.data.postId)
+                    .then(() => {
+                        wx.showToast({ title: '已删除', icon: 'success' });
+                        setTimeout(() => wx.navigateBack(), 600);
+                    })
+                    .catch((err) => wx.showToast({ title: err.msg || '删除失败', icon: 'none' }));
+            },
+        });
+    },
+
+    /** 删除自己提交的方案；已采纳的方案后端会拒绝 */
+    onDeleteSolution(e) {
+        const id = e.currentTarget.dataset.id;
+        wx.showModal({
+            title: '删除方案',
+            content: '确定删除这条方案吗？',
+            confirmText: '删除',
+            confirmColor: '#B9562C',
+            success: (res) => {
+                if (!res.confirm) return;
+                api.deleteSolution(id)
+                    .then(() => api.solutions(this.data.postId))
+                    .then((solutions) => {
+                        this.setData({ solutions: solutions || [] });
+                        wx.showToast({ title: '已删除', icon: 'success' });
+                    })
+                    .catch((err) => wx.showToast({ title: err.msg || '删除失败', icon: 'none' }));
+            },
+        });
+    },
+
+    /** 删除自己发的建议，就地刷新详情 */
+    onDeleteComment(e) {
+        const id = e.currentTarget.dataset.id;
+        wx.showModal({
+            title: '删除建议',
+            content: '确定删除这条建议吗？',
+            confirmText: '删除',
+            confirmColor: '#B9562C',
+            success: (res) => {
+                if (!res.confirm) return;
+                api.deleteComment(id)
+                    .then(() => this.loadAll())
+                    .then(() => wx.showToast({ title: '已删除', icon: 'success' }))
+                    .catch((err) => wx.showToast({ title: err.msg || '删除失败', icon: 'none' }));
+            },
+        });
+    },
+
     onReport() {
         this.reportTarget('post', Number(this.data.postId));
     },

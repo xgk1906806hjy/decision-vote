@@ -39,6 +39,12 @@ public class PostController {
         return R.ok(postService.detail(id, UserContext.get()));
     }
 
+    @DeleteMapping("/{id}")
+    public R<Void> delete(@PathVariable Long id) {
+        postService.delete(id, UserContext.require());
+        return R.ok();
+    }
+
     @GetMapping("/mine")
     public R<PageResult<PostCardVO>> mine(@RequestParam(defaultValue = "1") int page,
                                           @RequestParam(defaultValue = "10") int size) {

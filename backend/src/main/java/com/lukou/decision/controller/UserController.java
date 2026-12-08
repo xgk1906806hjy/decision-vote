@@ -28,6 +28,12 @@ public class UserController {
         return R.ok();
     }
 
+    @DeleteMapping
+    public R<Void> deactivate() {
+        userService.deactivate(UserContext.require());
+        return R.ok();
+    }
+
     @PostMapping("/experiences")
     public R<Map<String, Long>> addExperience(@RequestBody @Valid ExperienceReq req) {
         Long id = userService.addExperience(UserContext.require(), req);

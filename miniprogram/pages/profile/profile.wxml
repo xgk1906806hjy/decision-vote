@@ -269,6 +269,42 @@
             </view>
         </view>
 
+        <!-- ===== 我的举报 ===== -->
+        <view class="card">
+            <view class="flex-row" bindtap="toggleMyReports">
+                <text class="section-title">我的举报</text>
+                <view class="spacer"></view>
+                <text class="link-text">{{showReports ? '收起' : '查看'}}</text>
+            </view>
+
+            <block wx:if="{{showReports}}">
+                <view class="list-loading" wx:if="{{reportsLoading}}">
+                    <text class="muted">加载中…</text>
+                </view>
+                <view class="empty-line" wx:elif="{{reports.length === 0}}">
+                    <text>还没有提交过举报</text>
+                </view>
+                <view class="report-item" wx:for="{{reports}}" wx:key="id">
+                    <view class="flex-row">
+                        <text class="row-title">{{item.targetTitle || '内容已删除'}}</text>
+                        <view class="spacer"></view>
+                        <text class="report-status {{item.handled ? 'report-done' : ''}}">{{item.statusText}}</text>
+                    </view>
+                    <text class="muted row-meta">原因：{{item.reason}} · {{item.timeText}}</text>
+                </view>
+            </block>
+        </view>
+
+        <!-- ===== 账号 ===== -->
+        <view class="card">
+            <view class="account-row" bindtap="onLogout">
+                <text class="account-text">退出登录</text>
+            </view>
+            <view class="account-row account-row-last" bindtap="onDeactivate">
+                <text class="account-text danger-text">注销账号</text>
+            </view>
+        </view>
+
         <view class="bottom-space"></view>
     </block>
 </view>

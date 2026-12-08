@@ -61,6 +61,11 @@ Page({
         // 开发期服务器地址（prod 环境不显示）
         devHost: '',
         devManual: '',
+
+        // 我的举报
+        showReports: false,
+        reportsLoading: false,
+        reports: [],
     },
 
     onLoad() {
@@ -431,7 +436,90 @@ Page({
             },
         });
     },
+
+    // ---------- 我的举报 ----------
+    toggleMyReports() {
+        const next = !this.data.showReports;
+        this.setData({ showReports: next });
+        if (next && this.data.reports.length === 0) {
+            this.loadMyReports();
+        }
+    },
+
+    loadMyReports() {
+        this.setData({ reportsLoading: true });
+        return api.myReports({ page: 1, size: 20 })
+            .then((result) => {
+                const reports = (result.list || []).map((r) => Object.assign({}, r, {
+                    statusText: reportStatusText(r),
+                    timeText: formatDate(r.createdAt),
+                }));
+                this.setData({ reports, reportsLoading: false });
+            })
+            .catch(() => this.setData({ reports: [], reportsLoading: false }));
+    },
+
+    // ---------- 账号 ----------
+    onLogout() {
+        wx.showModal({
+            title: '退出登录',
+            content: '退出后需要重新授权微信登录，已发布的内容不会受影响。',
+            success: (res) => {
+                if (!res.confirm) return;
+                api.removeToken();
+                this.setData({
+                    viewState: 'guest',
+                    profile: null,
+                    posts: [],
+                    reports: [],
+                    showReports: false,
+                });
+                wx.showToast({ title: '已退出', icon: 'none' });
+            },
+        });
+    },
+
+    onDeactivate() {
+        wx.showModal({
+            title: '注销账号',
+            content: '注销后昵称将变为「已注销用户」，头像与简介清空，且无法恢复。你发布的内容会保留（匿名），确定继续吗？',
+            confirmText: '继续',
+            confirmColor: '#B9562C',
+            success: (res) => {
+                if (!res.confirm) return;
+                wx.showModal({
+                    title: '最后确认',
+                    content: '此操作不可撤销，确定注销吗？',
+                    confirmText: '确定注销',
+                    confirmColor: '#B9562C',
+                    success: (res2) => {
+                        if (!res2.confirm) return;
+                        api.deactivateAccount()
+                            .then(() => {
+                                api.removeToken();
+                                this.setData({
+                                    viewState: 'guest',
+                                    profile: null,
+                                    posts: [],
+                                    reports: [],
+                                    showReports: false,
+                                });
+                                wx.showToast({ title: '账号已注销', icon: 'none' });
+                            })
+                            .catch((err) => wx.showToast({ title: err.msg || '注销失败', icon: 'none' }));
+                    },
+                });
+            },
+        });
+    },
 });
+
+/** 举报状态文案：待处理 / 已处理（隐藏或未违规） */
+function reportStatusText(report) {
+    if (!report.handled) return '待处理';
+    if (report.action === 'hide') return '已处理 · 内容已隐藏';
+    return '已处理 · 未违规';
+}
 
 function formatDate(value) {
     if (!value) return '';

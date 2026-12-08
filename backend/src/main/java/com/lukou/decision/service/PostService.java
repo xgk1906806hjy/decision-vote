@@ -117,6 +117,22 @@ public class PostService {
         return new PageResult<>(cards, p.getTotal(), page, size, page * size < p.getTotal());
     }
 
+    /**
+     * 删除自己发起的决策。软删（deleted=1），保留投票与方案记录，
+     * 避免破坏他人的参与记录；信息流、详情、案例统计都会自动过滤。
+     */
+    @Transactional
+    public void delete(Long postId, Long userId) {
+        Post post = postMapper.selectById(postId);
+        if (post == null) {
+            throw new BusinessException(404, "这个话题不存在或已删除");
+        }
+        if (!Objects.equals(post.getUserId(), userId)) {
+            throw new BusinessException(403, "只能删除自己发起的决策");
+        }
+        postMapper.deleteById(postId);
+    }
+
     public PostDetailVO detail(Long postId, Long userId) {
         Post post = postMapper.selectById(postId);
         if (post == null) {
@@ -138,7 +154,7 @@ public class PostService {
                 .eq(Comment::getStatus, 1)
                 .orderByDesc(Comment::getCreatedAt)
                 .last("limit 100"));
-        vo.setComments(buildComments(comments));
+        vo.setComments(buildComments(comments, userId));
 
         // 回访结果
         FollowUp fu = followUpMapper.selectOne(new LambdaQueryWrapper<FollowUp>()
@@ -262,7 +278,7 @@ public class PostService {
         return result;
     }
 
-    private List<CommentVO> buildComments(List<Comment> comments) {
+    private List<CommentVO> buildComments(List<Comment> comments, Long viewerId) {
         if (comments.isEmpty()) {
             return new ArrayList<>();
         }
@@ -294,6 +310,7 @@ public class PostService {
             vo.setAuthorType(c.getAuthorType());
             vo.setOptionLabel(c.getOptionId() == null ? null : optionLabel.get(c.getOptionId()));
             vo.setCreatedAt(c.getCreatedAt());
+            vo.setMine(Objects.equals(c.getUserId(), viewerId));
             list.add(vo);
         }
         return list;

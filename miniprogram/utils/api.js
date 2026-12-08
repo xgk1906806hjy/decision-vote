@@ -351,15 +351,18 @@ const api = {
     feed: (params) => request('/posts/feed', { data: params }),
     detail: (id) => request('/posts/' + id),
     createPost: (data) => request('/posts', { method: 'POST', data }),
+    deletePost: (id) => request('/posts/' + id, { method: 'DELETE' }),
     myPosts: (params) => request('/posts/mine', { data: params }),
     myVoted: (params) => request('/posts/voted', { data: params }),
     vote: (id, optionId) => request('/posts/' + id + '/vote', {
         method: 'POST', data: { optionId },
     }),
     comments: (id, data) => request('/posts/' + id + '/comments', { method: 'POST', data }),
+    deleteComment: (id) => request('/comments/' + id, { method: 'DELETE' }),
 
     // 举报（targetType: post / comment）
     report: (data) => request('/reports', { method: 'POST', data }),
+    myReports: (params) => request('/reports/mine', { data: params }),
 
     // 方案
     solutions: (id) => request('/posts/' + id + '/solutions'),
@@ -367,6 +370,7 @@ const api = {
         method: 'POST', data: { content },
     }),
     likeSolution: (solutionId) => request('/solutions/' + solutionId + '/like', { method: 'POST' }),
+    deleteSolution: (solutionId) => request('/solutions/' + solutionId, { method: 'DELETE' }),
     adoptSolution: (postId, solutionId) => request(
         '/posts/' + postId + '/adopt?solutionId=' + solutionId, { method: 'POST' }),
 
@@ -388,6 +392,7 @@ const api = {
     // 我的
     profile: () => request('/users/me'),
     updateProfile: (data) => request('/users/me', { method: 'PUT', data }),
+    deactivateAccount: () => request('/users/me', { method: 'DELETE' }),
     addExperience: (data) => request('/users/me/experiences', { method: 'POST', data }),
     deleteExperience: (id) => request('/users/me/experiences/' + id, { method: 'DELETE' }),
 };

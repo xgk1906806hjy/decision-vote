@@ -1,6 +1,7 @@
 package com.lukou.decision.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.lukou.decision.common.BusinessException;
 import com.lukou.decision.dto.ExperienceReq;
 import com.lukou.decision.dto.ExperienceVO;
@@ -120,6 +121,26 @@ public class UserService {
         e.setOutcome(req.getOutcome());
         experienceMapper.insert(e);
         return e.getId();
+    }
+
+    /**
+     * 注销账号。软删用户 + 匿名化：昵称改为「已注销用户」、清空头像与简介，
+     * 已发布的内容保留（投票与案例的完整性依赖它），但不再指向一个真实身份。
+     * openid 必须改名：唯一索引仍在，不改会导致同一微信号再也注册不进来。
+     */
+    @Transactional
+    public void deactivate(Long userId) {
+        User user = userMapper.selectById(userId);
+        if (user == null) {
+            throw new BusinessException(404, "用户不存在");
+        }
+        userMapper.update(null, new UpdateWrapper<User>()
+                .eq("id", userId)
+                .set("nickname", "已注销用户")
+                .set("avatar", null)
+                .set("bio", null)
+                .set("openid", "deleted:" + userId + ":" + System.currentTimeMillis()));
+        userMapper.deleteById(userId);
     }
 
     @Transactional

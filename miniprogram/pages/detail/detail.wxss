@@ -404,3 +404,14 @@
     padding: 6rpx 0 6rpx 24rpx;
     letter-spacing: 1rpx;
 }
+
+/* 删除是破坏性操作，与「举报」的灰调区分开 */
+.danger-link {
+    color: #B9562C;
+}
+
+.delete-link {
+    font-size: 22rpx;
+    color: #B9562C;
+    padding-left: 20rpx;
+}

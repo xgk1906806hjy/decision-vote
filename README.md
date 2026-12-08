@@ -157,7 +157,7 @@ decision-vote/
 │       ├── agreement/                用户协议全文
 │       └── privacy/                  隐私政策全文
 ├── scripts/
-│   ├── smoke_test.py                 接口链路自测（57 项断言，可传根地址跑远程）
+│   ├── smoke_test.py                 接口链路自测（70 项断言，可传根地址跑远程）
 │   ├── server_setup.sh               服务器一键部署（Nginx + systemd + 库 + 备份，幂等）
 │   ├── tunnel.sh                     公网隧道（域名轮换时自动写回 config.js）
 │   └── usb.sh                        USB 直连（adb reverse，手机走流量时最稳）
@@ -321,14 +321,17 @@ systemctl restart decision-vote
 | 决策 | POST | `/api/posts` | ✓ | 发起决策（标题/描述/场景/2–6 选项/匿名/期限） |
 | 决策 | GET | `/api/posts/feed` | ○ | 信息流分页，可按场景筛选 |
 | 决策 | GET | `/api/posts/{id}` | ○ | 详情聚合：选项、票数（受盲投控制）、方案、建议、回访 |
+| 决策 | DELETE | `/api/posts/{id}` | ✓ | 删除自己发起的决策（软删） |
 | 决策 | GET | `/api/posts/mine` | ✓ | 我发起的 |
 | 决策 | GET | `/api/posts/voted` | ✓ | 我参与过的 |
 | 投票 | POST | `/api/posts/{id}/vote` | ✓ | 投票，唯一约束防重复，返回揭晓后的详情 |
 | 方案 | POST | `/api/posts/{id}/solutions` | ✓ | 提交补充方案 |
 | 方案 | GET | `/api/posts/{id}/solutions` | ○ | 方案列表（含点赞数、是否已采纳、作者星星） |
 | 方案 | POST | `/api/solutions/{id}/like` | ✓ | 点赞 |
+| 方案 | DELETE | `/api/solutions/{id}` | ✓ | 删除自己的方案（已采纳不可删） |
 | 采纳 | POST | `/api/posts/{id}/adopt?solutionId=` | ✓ | 仅发起者，采纳后加星打标签 |
 | 建议 | POST | `/api/posts/{id}/comments` | ✓ | 发表建议，带结果标签（值得/后悔/观察中） |
+| 建议 | DELETE | `/api/comments/{id}` | ✓ | 删除自己的建议 |
 | 回访 | POST | `/api/posts/{id}/follow-up` | ✓ | 发起者回填结局 |
 | 回访 | GET | `/api/follow-ups/pending` | ✓ | 待回访列表 |
 | 提醒 | GET | `/api/subscribe/follow-up` | ✓ | 剩余提醒次数 + 模板是否就绪 |
@@ -338,9 +341,11 @@ systemctl restart decision-vote
 | 案例 | GET | `/api/cases/stats` | ○ | 结局分布统计（全局 + 前 6 场景） |
 | 用户 | GET | `/api/users/me` | ✓ | 资料 + 星星总数 + 场景标签 + 经历档案 |
 | 用户 | PUT | `/api/users/me` | ✓ | 更新昵称等 |
+| 用户 | DELETE | `/api/users/me` | ✓ | 注销账号（软删 + 匿名化，同一微信号可重新注册） |
 | 用户 | POST | `/api/users/me/experiences` | ✓ | 新增经历档案 |
 | 用户 | DELETE | `/api/users/me/experiences/{id}` | ✓ | 删除经历档案 |
 | 举报 | POST | `/api/reports` | ✓ | 举报决策或建议；校验类型、存在性、非本人、防重复 |
+| 举报 | GET | `/api/reports/mine` | ✓ | 我提交的举报与处置结果 |
 | 微信回调 | GET | `/api/wx/callback` | 签名 | 消息推送地址校验，验签后回显 `echostr` |
 | 微信回调 | POST | `/api/wx/callback` | 签名 | 收 `wxa_media_check` 事件，回填头像审核结果 |
 
@@ -409,7 +414,7 @@ systemctl restart decision-vote
 | 后端接口 | ✅ 15 个 Controller、33 个接口，编译通过 |
 | 数据库 | ✅ 13 张表，已初始化 |
 | 小程序页面 | ✅ 首页 / 详情 / 发起 / 案例库 / 我的 / 登录 / 用户协议 / 隐私政策 八页齐全 |
-| 接口联调 | ✅ `smoke_test.py` 57 项断言全通过 |
+| 接口联调 | ✅ `smoke_test.py` 70 项断言全通过 |
 | 真机验证 | ✅ 真机走公网服务器跑通（首页、详情、登录、头像均正常） |
 | 生产部署 | ✅ 已部署到公网服务器（Nginx 反代 + systemd + 每日备份），`scripts/server_setup.sh` 幂等可重跑 |
 | 视觉 | ✅ 暖色调（赤陶橙 + 米白）、应用图标与 tabBar 图标 |

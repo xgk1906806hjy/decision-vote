@@ -63,4 +63,19 @@ public class CommentService {
         vo.setCreatedAt(c.getCreatedAt());
         return vo;
     }
+
+    /**
+     * 删除自己的建议。软删（deleted=1），列表查询由 @TableLogic 自动过滤。
+     */
+    @Transactional
+    public void delete(Long commentId, Long userId) {
+        Comment c = commentMapper.selectById(commentId);
+        if (c == null) {
+            throw new BusinessException(404, "这条建议不存在或已删除");
+        }
+        if (!java.util.Objects.equals(c.getUserId(), userId)) {
+            throw new BusinessException(403, "只能删除自己提交的建议");
+        }
+        commentMapper.deleteById(commentId);
+    }
 }

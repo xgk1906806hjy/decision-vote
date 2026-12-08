@@ -10,14 +10,20 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/posts")
+@RequestMapping("/api")
 @RequiredArgsConstructor
 public class CommentController {
 
     private final CommentService commentService;
 
-    @PostMapping("/{id}/comments")
+    @PostMapping("/posts/{id}/comments")
     public R<CommentVO> create(@PathVariable Long id, @RequestBody @Valid CommentReq req) {
         return R.ok(commentService.create(id, req, UserContext.require()));
+    }
+
+    @DeleteMapping("/comments/{id}")
+    public R<Void> delete(@PathVariable Long id) {
+        commentService.delete(id, UserContext.require());
+        return R.ok();
     }
 }

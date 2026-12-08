@@ -180,6 +180,26 @@ public class SolutionService {
         awardCredit(target.getUserId(), SceneService.primary(post.getScene()));
     }
 
+    /**
+     * 删除自己的方案。已采纳的方案不允许删除——它承载着星星与案例里的最终选择，
+     * 删掉会让「为什么这么选」失去依据；需要先由发起人取消采纳。
+     */
+    @Transactional
+    public void delete(Long solutionId, Long userId) {
+        Solution s = solutionMapper.selectById(solutionId);
+        if (s == null || (s.getStatus() != null && s.getStatus() == 0)) {
+            throw new BusinessException(404, "方案不存在");
+        }
+        if (!Objects.equals(s.getUserId(), userId)) {
+            throw new BusinessException(403, "只能删除自己提交的方案");
+        }
+        if (s.getAdopted() != null && s.getAdopted() == 1) {
+            throw new BusinessException(400, "已采纳的方案不能删除，请先取消采纳");
+        }
+        s.setStatus(0);
+        solutionMapper.updateById(s);
+    }
+
     private void awardCredit(Long authorId, String scene) {
         String key = (scene == null || scene.isBlank()) ? "其他" : scene.trim();
         UserCredit existing = creditMapper.selectOne(new LambdaQueryWrapper<UserCredit>()

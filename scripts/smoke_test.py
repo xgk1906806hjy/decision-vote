@@ -331,6 +331,72 @@ def main():
     me = call("GET", "/users/me", token=token_a)
     check("头像写回资料", me["avatar"] == avatar["path"], str(me.get("avatar")))
 
+    print("17. 删除自己的内容")
+    try:
+        call("DELETE", f"/solutions/{solution_id}", token=token_b)
+        check("已采纳的方案不能删除", False, "居然删成功了")
+    except RuntimeError:
+        check("已采纳的方案不能删除", True)
+
+    try:
+        call("DELETE", f"/posts/{post_id}", token=token_b)
+        check("非作者不能删帖", False, "居然删成功了")
+    except RuntimeError:
+        check("非作者不能删帖", True)
+
+    detail_b = call("GET", f"/posts/{post_id}", token=token_b)
+    mine_comment = next((c for c in detail_b["comments"] if c.get("mine")), None)
+    check("建议带 mine 标记", mine_comment is not None, str(detail_b["comments"]))
+    if mine_comment:
+        call("DELETE", f"/comments/{mine_comment['id']}", token=token_b)
+        after_del = call("GET", f"/posts/{post_id}", token=token_b)
+        check("删除后建议不再返回",
+              all(c["id"] != mine_comment["id"] for c in after_del["comments"]))
+
+    tmp = call("POST", "/posts", {
+        "title": "待删除的决策（冒烟测试 " + suffix + "）",
+        "content": "这条只用来验证删除接口，随后会被删掉。",
+        "scene": "其他",
+        "options": ["甲", "乙"],
+    }, token_b)
+    call("DELETE", f"/posts/{tmp['id']}", token=token_b)
+    try:
+        call("GET", f"/posts/{tmp['id']}", token=token_b)
+        check("删除后详情不可见", False, "居然还能打开")
+    except RuntimeError:
+        check("删除后详情不可见", True)
+    feed_after_del = call("GET", "/posts/feed?page=1&size=50", token=token_b)
+    check("删除后不在信息流", all(p["id"] != tmp["id"] for p in feed_after_del["list"]))
+
+    print("18. 我的举报")
+    my_reports = call("GET", "/reports/mine?page=1&size=20", token=token_b)
+    hit = next((r for r in my_reports["list"] if r["targetId"] == post_id), None)
+    check("能查到自己提交的举报", hit is not None)
+    check("举报默认待处理", hit is not None and hit["handled"] == 0, str(hit))
+    other_reports = call("GET", "/reports/mine?page=1&size=20", token=token_a)
+    check("只能看到自己的举报",
+          all(r["targetId"] != post_id or r["targetType"] != "post" for r in other_reports["list"]))
+    try:
+        call("GET", "/reports/mine")
+        check("未登录不能查我的举报", False, "居然查到了")
+    except RuntimeError:
+        check("未登录不能查我的举报", True)
+
+    print("19. 注销账号")
+    code_c = "smoke-c-" + suffix
+    c = call("POST", "/auth/login", {"code": code_c})
+    token_c = c["token"]
+    check("新用户首次登录标记 newUser", c["newUser"] is True)
+    call("DELETE", "/users/me", token=token_c)
+    try:
+        call("GET", "/users/me", token=token_c)
+        check("注销后旧凭证不可用", False, "居然还能读取资料")
+    except RuntimeError:
+        check("注销后旧凭证不可用", True)
+    c2 = call("POST", "/auth/login", {"code": code_c})
+    check("同一微信号可重新注册", c2["newUser"] is True and c2["userId"] != c["userId"],
+          f"{c['userId']} -> {c2['userId']}")
+
     print()
     if FAILED:
         print(f"结果：{len(FAILED)} 项失败 -> {FAILED}")

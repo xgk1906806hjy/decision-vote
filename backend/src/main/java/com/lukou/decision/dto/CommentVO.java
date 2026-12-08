@@ -15,4 +15,6 @@ public class CommentVO {
     private String authorType;
     private String optionLabel;
     private LocalDateTime createdAt;
+    /** 是否为当前查看者自己发的，前端据此显示删除入口 */
+    private Boolean mine;
 }

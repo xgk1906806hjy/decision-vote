@@ -36,6 +36,12 @@ public class SolutionController {
         return R.ok();
     }
 
+    @DeleteMapping("/api/solutions/{id}")
+    public R<Void> delete(@PathVariable Long id) {
+        solutionService.delete(id, UserContext.require());
+        return R.ok();
+    }
+
     @PostMapping("/api/posts/{id}/adopt")
     public R<Void> adopt(@PathVariable Long id, @RequestParam Long solutionId) {
         solutionService.adopt(id, solutionId, UserContext.require());

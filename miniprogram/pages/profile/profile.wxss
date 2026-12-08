@@ -280,6 +280,44 @@
     text-align: center;
 }
 
+/* 我的举报 */
+.report-item {
+    border-top: 1rpx solid #F1E5D9;
+    padding: 20rpx 0;
+}
+
+.report-status {
+    font-size: 22rpx;
+    color: #B0A093;
+    flex-shrink: 0;
+    margin-left: 16rpx;
+}
+
+.report-done {
+    color: #6E8B6A;
+}
+
+/* 账号操作 */
+.account-row {
+    padding: 26rpx 0;
+    border-bottom: 1rpx solid #F1E5D9;
+    text-align: center;
+}
+
+.account-row-last {
+    border-bottom: none;
+    padding-bottom: 8rpx;
+}
+
+.account-text {
+    font-size: 27rpx;
+    color: #33281F;
+}
+
+.danger-text {
+    color: #B9562C;
+}
+
 .post-row {
     border-top: 1rpx solid #F1E5D9;
     padding: 22rpx 0;
