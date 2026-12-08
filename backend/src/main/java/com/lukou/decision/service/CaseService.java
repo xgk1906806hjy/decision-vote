@@ -40,9 +40,10 @@ public class CaseService {
     private final CommentMapper commentMapper;
 
     /**
-     * 案例库：已回访（有结局）的决策，按场景和关键词筛选。
+     * 案例库：已回访（有结局）的决策，按场景、关键词、结局筛选。
+     * outcome 取 worth / regret / watching / unknown（unknown 表示结局未填），空表示不限。
      */
-    public PageResult<CaseVO> list(int page, int size, String scene, String keyword) {
+    public PageResult<CaseVO> list(int page, int size, String scene, String keyword, String outcome) {
         List<FollowUp> answered = followUpMapper.selectList(new LambdaQueryWrapper<FollowUp>()
                 .isNotNull(FollowUp::getAnsweredAt)
                 .orderByDesc(FollowUp::getAnsweredAt));
@@ -68,6 +69,9 @@ public class CaseService {
                     && !post.getTitle().contains(keyword) && !post.getContent().contains(keyword)) {
                 continue;
             }
+            if (!matchOutcome(fu, outcome)) {
+                continue;
+            }
             all.add(toCase(post, fu, 0));
         }
 
@@ -77,10 +81,25 @@ public class CaseService {
     }
 
     /**
+     * 结局匹配：outcome 为空表示不限；unknown 专指「已回访但没选结局」。
+     */
+    private boolean matchOutcome(FollowUp fu, String outcome) {
+        if (outcome == null || outcome.isBlank()) {
+            return true;
+        }
+        String actual = fu.getOutcome();
+        boolean blank = actual == null || actual.isBlank();
+        if ("unknown".equals(outcome.trim())) {
+            return blank;
+        }
+        return !blank && outcome.trim().equals(actual);
+    }
+
+    /**
      * 相似决策推荐：同场景的案例优先，其次按标题关键词重合度。
      */
     public List<CaseVO> similar(String scene, String keyword, int limit) {
-        PageResult<CaseVO> base = list(1, 200, scene, null);
+        PageResult<CaseVO> base = list(1, 200, scene, null, null);
         List<CaseVO> cases = new ArrayList<>(base.getList());
         for (CaseVO c : cases) {
             int score = (scene != null && SceneService.tags(c.getScene()).contains(scene.trim())) ? 60 : 0;

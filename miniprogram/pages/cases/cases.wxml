@@ -30,6 +30,19 @@
         </view>
     </scroll-view>
 
+    <!-- 结局筛选：看「后悔的」是最常见的诉求 -->
+    <scroll-view class="scene-bar" scroll-x>
+        <view class="scene-list">
+            <view class="scene-chip {{activeOutcome === '' ? 'active' : ''}}"
+                  data-outcome="" bindtap="onOutcomeTap">全部结局</view>
+            <view class="scene-chip {{activeOutcome === item.value ? 'active' : ''}}"
+                  wx:for="{{outcomeOptions}}"
+                  wx:key="value"
+                  data-outcome="{{item.value}}"
+                  bindtap="onOutcomeTap">{{item.label}}</view>
+        </view>
+    </scroll-view>
+
     <!-- 聚合统计 -->
     <view class="stats-card" wx:if="{{stats && stats.total > 0}}">
         <view class="stats-head">
@@ -76,7 +89,7 @@
 
     <view class="state-box" wx:elif="{{viewState === 'empty-filter'}}">
         <text class="state-title">没有匹配的案例</text>
-        <text class="state-sub">换个场景或关键词试试</text>
+        <text class="state-sub">换个场景、结局或关键词试试</text>
     </view>
 
     <!-- 列表 -->

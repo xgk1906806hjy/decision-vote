@@ -262,6 +262,11 @@
                 </view>
                 <text class="muted row-meta">{{item.voteCount}} 人投票 · {{item.commentCount}} 条建议</text>
             </view>
+
+            <view class="list-more" wx:if="{{posts.length > 0}}">
+                <text class="muted" wx:if="{{listLoadingMore}}">加载中…</text>
+                <text class="muted" wx:elif="{{!listHasMore}}">没有更多了</text>
+            </view>
         </view>
 
         <view class="bottom-space"></view>

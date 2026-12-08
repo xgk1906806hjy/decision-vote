@@ -157,7 +157,7 @@ decision-vote/
 │       ├── agreement/                用户协议全文
 │       └── privacy/                  隐私政策全文
 ├── scripts/
-│   ├── smoke_test.py                 接口链路自测（51 项断言，可传根地址跑远程）
+│   ├── smoke_test.py                 接口链路自测（57 项断言，可传根地址跑远程）
 │   ├── server_setup.sh               服务器一键部署（Nginx + systemd + 库 + 备份，幂等）
 │   ├── tunnel.sh                     公网隧道（域名轮换时自动写回 config.js）
 │   └── usb.sh                        USB 直连（adb reverse，手机走流量时最稳）
@@ -333,7 +333,7 @@ systemctl restart decision-vote
 | 回访 | GET | `/api/follow-ups/pending` | ✓ | 待回访列表 |
 | 提醒 | GET | `/api/subscribe/follow-up` | ✓ | 剩余提醒次数 + 模板是否就绪 |
 | 提醒 | POST | `/api/subscribe/follow-up` | ✓ | 授权成功后额度 +1 |
-| 案例 | GET | `/api/cases` | ○ | 案例库分页，支持场景筛选与关键词 |
+| 案例 | GET | `/api/cases` | ○ | 案例库分页，支持场景、关键词、结局筛选 |
 | 案例 | GET | `/api/cases/similar` | ○ | 相似决策推荐 |
 | 案例 | GET | `/api/cases/stats` | ○ | 结局分布统计（全局 + 前 6 场景） |
 | 用户 | GET | `/api/users/me` | ✓ | 资料 + 星星总数 + 场景标签 + 经历档案 |
@@ -396,6 +396,7 @@ systemctl restart decision-vote
 | [需求文档](docs/01-需求文档.md) | 产品定位、核心机制、30 个功能点（编号/优先级/状态/验收标准）、页面清单、业务规则、合规要求 |
 | [项目文档](docs/02-项目文档.md) | 架构、13 张表字段与约束、完整接口清单、登录时序、开发计划、**生产部署流程**、上线检查清单、已知问题 |
 | [功能文档索引](docs/features/README.md) | **按功能维护**：13 个模块，每个含「功能逻辑说明」（9 节）与「改动记录」（追加式） |
+| [待实现清单](docs/03-待实现清单.md) | 主链路之外未闭环的 20 项缺口，按 P0–P5 排序，含问题定位、方案与验收标准 |
 
 功能模块：微信登录与身份 · 个人资料与经历档案 · 发起决策 · 决策信息流 · 投票与盲投 · 提供方案与点赞 · 方案采纳与星星标签 · 过来人建议 · 决策回访与结局归档 · 案例库与相似推荐 · 内容安全与举报 · 前端工程骨架与请求层 · 自定义场景标签
 
@@ -408,7 +409,7 @@ systemctl restart decision-vote
 | 后端接口 | ✅ 15 个 Controller、33 个接口，编译通过 |
 | 数据库 | ✅ 13 张表，已初始化 |
 | 小程序页面 | ✅ 首页 / 详情 / 发起 / 案例库 / 我的 / 登录 / 用户协议 / 隐私政策 八页齐全 |
-| 接口联调 | ✅ `smoke_test.py` 51 项断言全通过 |
+| 接口联调 | ✅ `smoke_test.py` 57 项断言全通过 |
 | 真机验证 | ✅ 真机走公网服务器跑通（首页、详情、登录、头像均正常） |
 | 生产部署 | ✅ 已部署到公网服务器（Nginx 反代 + systemd + 每日备份），`scripts/server_setup.sh` 幂等可重跑 |
 | 视觉 | ✅ 暖色调（赤陶橙 + 米白）、应用图标与 tabBar 图标 |

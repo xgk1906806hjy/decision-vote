@@ -1,6 +1,12 @@
 const api = require('../../utils/api.js');
 
 const SCENES = ['职场', '感情', '考研', '留学', '买房', '创业', '家庭', '其他'];
+const OUTCOMES = [
+    { value: 'worth', label: '值得' },
+    { value: 'regret', label: '后悔' },
+    { value: 'watching', label: '观察中' },
+    { value: 'unknown', label: '未填结局' },
+];
 const PAGE_SIZE = 10;
 
 Page({
@@ -8,6 +14,8 @@ Page({
         scenes: SCENES,
         activeScene: '',
         keyword: '',
+        outcomeOptions: OUTCOMES,
+        activeOutcome: '',
 
         cases: [],
         stats: null,
@@ -62,6 +70,13 @@ Page({
         this.loadCases(true);
     },
 
+    onOutcomeTap(e) {
+        const outcome = e.currentTarget.dataset.outcome;
+        if (outcome === this.data.activeOutcome) return;
+        this.setData({ activeOutcome: outcome });
+        this.loadCases(true);
+    },
+
     onKeywordInput(e) {
         this.setData({ keyword: e.detail.value });
     },
@@ -106,6 +121,9 @@ Page({
         if (keyword) {
             params.keyword = keyword;
         }
+        if (this.data.activeOutcome) {
+            params.outcome = this.data.activeOutcome;
+        }
 
         if (reset) {
             this.setData({ loading: true, viewState: this.data.cases.length ? this.data.viewState : 'loading' });
@@ -122,7 +140,8 @@ Page({
                 const list = reset ? incoming : this.data.cases.concat(incoming);
                 let viewState = 'ready';
                 if (list.length === 0) {
-                    viewState = (keyword || this.data.activeScene) ? 'empty-filter' : 'empty';
+                    viewState = (keyword || this.data.activeScene || this.data.activeOutcome)
+                        ? 'empty-filter' : 'empty';
                 }
                 this.setData({
                     cases: list,

@@ -15,6 +15,7 @@ const YEAR_VALUES = [1, 2, 4, 8];
 
 const TAB_MINE = 'mine';
 const TAB_VOTED = 'voted';
+const PAGE_SIZE = 20;
 
 const OUTCOME_LABELS = { worth: '值得', regret: '后悔', watching: '观察中' };
 
@@ -38,6 +39,9 @@ Page({
         activeTab: TAB_MINE,
         posts: [],
         listLoading: false,
+        listLoadingMore: false,
+        listPage: 1,
+        listHasMore: true,
 
         // 个人资料编辑
         showProfileEdit: false,
@@ -232,24 +236,48 @@ Page({
         });
     },
 
-    loadList(tab) {
-        this.setData({ listLoading: true });
-        const request = tab === TAB_MINE ? api.myPosts({ page: 1, size: 20 }) : api.myVoted({ page: 1, size: 20 });
+    /**
+     * append=false 时重置到第 1 页并替换列表；append=true 时追加下一页。
+     * 是否还有下一页以服务端 hasMore 为准，缺失时退化为「本页不足一页即到底」。
+     */
+    loadList(tab, append) {
+        const page = append ? (this.data.listPage || 1) + 1 : 1;
+        this.setData(append ? { listLoadingMore: true } : { listLoading: true });
+        const request = tab === TAB_MINE
+            ? api.myPosts({ page, size: PAGE_SIZE })
+            : api.myVoted({ page, size: PAGE_SIZE });
         return request
             .then((result) => {
-                const posts = (result.list || []).map((p) => Object.assign({}, p, {
+                const incoming = (result.list || []).map((p) => Object.assign({}, p, {
                     timeText: formatDate(p.createdAt),
                     sceneTags: (p.scene || '').split(',').filter(Boolean),
                 }));
-                this.setData({ posts, listLoading: false });
+                const posts = append ? (this.data.posts || []).concat(incoming) : incoming;
+                this.setData({
+                    posts,
+                    listPage: page,
+                    listHasMore: typeof result.hasMore === 'boolean'
+                        ? result.hasMore
+                        : incoming.length >= PAGE_SIZE,
+                    listLoading: false,
+                    listLoadingMore: false,
+                });
             })
-            .catch(() => this.setData({ posts: [], listLoading: false }));
+            .catch(() => {
+                this.setData({ listLoading: false, listLoadingMore: false });
+                if (!append) this.setData({ posts: [] });
+            });
+    },
+
+    onReachBottom() {
+        if (this.data.listLoading || this.data.listLoadingMore || !this.data.listHasMore) return;
+        this.loadList(this.data.activeTab, true);
     },
 
     onTabTap(e) {
         const tab = e.currentTarget.dataset.tab;
         if (tab === this.data.activeTab) return;
-        this.setData({ activeTab: tab, posts: [] });
+        this.setData({ activeTab: tab, posts: [], listPage: 1, listHasMore: true });
         this.loadList(tab);
     },
 

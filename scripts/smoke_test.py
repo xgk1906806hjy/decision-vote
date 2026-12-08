@@ -221,6 +221,17 @@ def main():
     check("案例统计可调用", isinstance(stats.get("scenes"), list))
     check("统计口径与列表一致", stats["total"] >= 1 and
           stats["worth"] + stats["regret"] + stats["watching"] + stats["unknown"] == stats["total"])
+    worth_cases = call("GET", "/cases?page=1&size=10&outcome=worth")
+    check("结局筛选：worth 只返回 worth",
+          all(c["outcome"] == "worth" for c in worth_cases["list"]))
+    check("结局筛选：worth 包含该案例", any(c["postId"] == post_id for c in worth_cases["list"]))
+    regret_cases = call("GET", "/cases?page=1&size=10&outcome=regret")
+    check("结局筛选：regret 不含该案例", all(c["postId"] != post_id for c in regret_cases["list"]))
+    unknown_cases = call("GET", "/cases?page=1&size=10&outcome=unknown")
+    check("结局筛选：unknown 均为空结局",
+          all(not c.get("outcome") for c in unknown_cases["list"]))
+    bogus_cases = call("GET", "/cases?page=1&size=10&outcome=bogus")
+    check("结局筛选：非法值等同不限", bogus_cases["total"] == cases["total"])
 
     print("12. 首页信息流")
     feed = call("GET", "/posts/feed?page=1&size=10", token=token_b)

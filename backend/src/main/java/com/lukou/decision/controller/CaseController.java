@@ -21,8 +21,22 @@ public class CaseController {
     public R<PageResult<CaseVO>> list(@RequestParam(defaultValue = "1") int page,
                                       @RequestParam(defaultValue = "10") int size,
                                       @RequestParam(required = false) String scene,
-                                      @RequestParam(required = false) String keyword) {
-        return R.ok(caseService.list(Math.max(page, 1), Math.min(size, 50), scene, keyword));
+                                      @RequestParam(required = false) String keyword,
+                                      @RequestParam(required = false) String outcome) {
+        return R.ok(caseService.list(Math.max(page, 1), Math.min(size, 50), scene, keyword,
+                normalizeOutcome(outcome)));
+    }
+
+    /** 只放行四类结局，其余当「不限」处理，避免脏参数静默返回空列表。 */
+    private String normalizeOutcome(String outcome) {
+        if (outcome == null || outcome.isBlank()) {
+            return null;
+        }
+        String v = outcome.trim();
+        return switch (v) {
+            case "worth", "regret", "watching", "unknown" -> v;
+            default -> null;
+        };
     }
 
     @GetMapping("/similar")
