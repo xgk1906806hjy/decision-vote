@@ -17,11 +17,13 @@ BASE = _ROOT + "/api"
 FAILED = []
 
 
-def call(method, path, body=None, token=None):
+def call(method, path, body=None, token=None, headers=None):
     url = BASE + urllib.parse.quote(path, safe="/?=&:")
     data = json.dumps(body).encode("utf-8") if body is not None else None
     req = urllib.request.Request(url, data=data, method=method)
     req.add_header("Content-Type", "application/json")
+    for k, v in (headers or {}).items():
+        req.add_header(k, v)
     if token:
         req.add_header("Authorization", "Bearer " + token)
     try:
@@ -433,6 +435,41 @@ def main():
         check("未登录不能点赞建议", False, "居然成功了")
     except RuntimeError:
         check("未登录不能点赞建议", True)
+
+    print("21. 站内通知")
+    nb = call("GET", "/notices?page=1&size=20", token=token_b)
+    check("方案被采纳后作者收到通知",
+          any(n["type"] == "solution_adopted" for n in nb["list"]), str(nb["list"])[:200])
+    na = call("GET", "/notices?page=1&size=20", token=token_a)
+    check("决策收到建议时帖主收到通知",
+          any(n["type"] == "comment_reply" for n in na["list"]), str(na["list"])[:200])
+    check("自己给自己发建议不产生通知",
+          all(n["type"] != "comment_reply" or n["postId"] != pg_id for n in na["list"]))
+    unread = call("GET", "/notices/unread-count", token=token_a)
+    check("未读数大于 0", unread["count"] >= 1, str(unread))
+    call("POST", "/notices/read", {}, token_a)
+    unread2 = call("GET", "/notices/unread-count", token=token_a)
+    check("全部已读后未读归零", unread2["count"] == 0, str(unread2))
+    try:
+        call("GET", "/notices")
+        check("未登录不能看通知", False, "居然看到了")
+    except RuntimeError:
+        check("未登录不能看通知", True)
+
+    print("22. 举报处置回执")
+    admin = os.environ.get("ADMIN_TOKEN", "change-me-in-production")
+    pending = call("GET", "/admin/reports?handled=0&page=1&size=20",
+                   headers={"X-Admin-Token": admin})
+    target_report = next((r for r in pending["list"]
+                          if r["targetType"] == "post" and r["targetId"] == post_id), None)
+    if target_report:
+        call("POST", f"/admin/reports/{target_report['id']}/handle",
+             {"action": "dismiss"}, headers={"X-Admin-Token": admin})
+        nb2 = call("GET", "/notices?page=1&size=20", token=token_b)
+        check("举报处置后举报人收到回执",
+              any(n["type"] == "report_handled" for n in nb2["list"]), str(nb2["list"])[:200])
+    else:
+        check("找到待处理举报", False, "列表里没有目标举报")
 
     print()
     if FAILED:

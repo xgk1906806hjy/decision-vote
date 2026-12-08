@@ -391,9 +391,13 @@ const api = {
     similarCases: (params) => request('/cases/similar', { data: params }),
     caseStats: (params) => request('/cases/stats', { data: params }),
 
+    // 站内通知
+    notices: (params) => request('/notices', { data: params }),
+    noticeUnreadCount: () => request('/notices/unread-count'),
+    noticeRead: (ids) => request('/notices/read', { method: 'POST', data: { ids: ids || [] } }),
+
     // 我的
-    profile: () => request('/users/me'),
-    updateProfile: (data) => request('/users/me', { method: 'PUT', data }),
+    profile: () => request('/users/me'),    updateProfile: (data) => request('/users/me', { method: 'PUT', data }),
     deactivateAccount: () => request('/users/me', { method: 'DELETE' }),
     addExperience: (data) => request('/users/me/experiences', { method: 'POST', data }),
     deleteExperience: (id) => request('/users/me/experiences/' + id, { method: 'DELETE' }),

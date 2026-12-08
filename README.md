@@ -133,7 +133,7 @@ decision-vote/
 │       │   ├── config/               鉴权拦截器、CORS、Jackson、微信配置
 │       │   ├── controller/           15 个 Controller（含上传与微信回调）
 │       │   ├── dto/                  请求/响应对象
-│       │   ├── entity/               13 个实体
+│       │   ├── entity/               15 个实体
 │       │   ├── mapper/               MyBatis-Plus Mapper
 │       │   ├── service/              业务逻辑
 │       │   └── util/                 JWT、用户上下文
@@ -142,7 +142,7 @@ decision-vote/
 │       │   ├── db/schema.sql         建库建表脚本
 │       │   └── static/admin/         举报处置后台（reports.html）
 │       └── uploads/                  头像等用户上传（gitignore，需备份）
-├── miniprogram/                      微信小程序（8 个页面）
+├── miniprogram/                      微信小程序（9 个页面）
 │   ├── app.js / app.json / app.wxss
 │   ├── project.config.json
 │   ├── config.js                     后端地址（dev / lan / server / tunnel / prod + auto 自动选路）
@@ -151,20 +151,22 @@ decision-vote/
 │       ├── index/                    首页信息流（场景筛选、下拉刷新、上拉加载）
 │       ├── detail/                   决策详情（盲投、方案、建议、回访）
 │       ├── create/                   发起决策（选项动态增删、相似案例推荐）
-│       ├── cases/                    案例库（搜索、筛选、分页、结局分布）
-│       ├── profile/                  我的（星星标签、经历档案、待回访、提醒）
+│       ├── cases/                    案例库（搜索、场景/结局筛选、分页、结局分布）
+│       ├── profile/                  我的（星星标签、经历档案、待回访、提醒、消息、举报）
 │       ├── login/                    微信登录（协议勾选、头像昵称选填）
 │       ├── agreement/                用户协议全文
-│       └── privacy/                  隐私政策全文
+│       ├── privacy/                  隐私政策全文
+│       └── notices/                  站内通知（采纳 / 建议 / 举报回执）
 ├── scripts/
-│   ├── smoke_test.py                 接口链路自测（79 项断言，可传根地址跑远程）
+│   ├── smoke_test.py                 接口链路自测（86 项断言，可传根地址跑远程）
 │   ├── server_setup.sh               服务器一键部署（Nginx + systemd + 库 + 备份，幂等）
 │   ├── tunnel.sh                     公网隧道（域名轮换时自动写回 config.js）
 │   └── usb.sh                        USB 直连（adb reverse，手机走流量时最稳）
 └── docs/
     ├── 01-需求文档.md
     ├── 02-项目文档.md
-    └── features/                     按功能维护：13 个模块 × (功能逻辑说明 + 改动记录)
+    ├── 03-待实现清单.md             主链路外未闭环的缺口，按 P0–P5 排序
+    └── features/                     按功能维护：14 个模块 × (功能逻辑说明 + 改动记录)
 ```
 
 ---
@@ -177,7 +179,7 @@ decision-vote/
 mysql -u root -p < backend/src/main/resources/db/schema.sql
 ```
 
-脚本会创建 `decision_vote` 库与 11 张表（幂等，可重复执行）。
+脚本会创建 `decision_vote` 库与 15 张表（幂等，可重复执行）。
 
 ### 2. 启动后端
 
@@ -348,6 +350,9 @@ systemctl restart decision-vote
 | 用户 | DELETE | `/api/users/me/experiences/{id}` | ✓ | 删除经历档案 |
 | 举报 | POST | `/api/reports` | ✓ | 举报决策或建议；校验类型、存在性、非本人、防重复 |
 | 举报 | GET | `/api/reports/mine` | ✓ | 我提交的举报与处置结果 |
+| 通知 | GET | `/api/notices` | ✓ | 站内通知分页 |
+| 通知 | GET | `/api/notices/unread-count` | ✓ | 未读数（tabBar 红点） |
+| 通知 | POST | `/api/notices/read` | ✓ | 标记已读（传 ids 或全部） |
 | 微信回调 | GET | `/api/wx/callback` | 签名 | 消息推送地址校验，验签后回显 `echostr` |
 | 微信回调 | POST | `/api/wx/callback` | 签名 | 收 `wxa_media_check` 事件，回填头像审核结果 |
 
@@ -401,7 +406,7 @@ systemctl restart decision-vote
 | 文档 | 内容 |
 |---|---|
 | [需求文档](docs/01-需求文档.md) | 产品定位、核心机制、30 个功能点（编号/优先级/状态/验收标准）、页面清单、业务规则、合规要求 |
-| [项目文档](docs/02-项目文档.md) | 架构、13 张表字段与约束、完整接口清单、登录时序、开发计划、**生产部署流程**、上线检查清单、已知问题 |
+| [项目文档](docs/02-项目文档.md) | 架构、15 张表字段与约束、完整接口清单、登录时序、开发计划、**生产部署流程**、上线检查清单、已知问题 |
 | [功能文档索引](docs/features/README.md) | **按功能维护**：13 个模块，每个含「功能逻辑说明」（9 节）与「改动记录」（追加式） |
 | [待实现清单](docs/03-待实现清单.md) | 主链路之外未闭环的 20 项缺口，按 P0–P5 排序，含问题定位、方案与验收标准 |
 
@@ -414,9 +419,9 @@ systemctl restart decision-vote
 | 模块 | 状态 |
 |---|---|
 | 后端接口 | ✅ 15 个 Controller、33 个接口，编译通过 |
-| 数据库 | ✅ 13 张表，已初始化 |
+| 数据库 | ✅ 15 张表，已初始化 |
 | 小程序页面 | ✅ 首页 / 详情 / 发起 / 案例库 / 我的 / 登录 / 用户协议 / 隐私政策 八页齐全 |
-| 接口联调 | ✅ `smoke_test.py` 79 项断言全通过 |
+| 接口联调 | ✅ `smoke_test.py` 86 项断言全通过 |
 | 真机验证 | ✅ 真机走公网服务器跑通（首页、详情、登录、头像均正常） |
 | 生产部署 | ✅ 已部署到公网服务器（Nginx 反代 + systemd + 每日备份），`scripts/server_setup.sh` 幂等可重跑 |
 | 视觉 | ✅ 暖色调（赤陶橙 + 米白）、应用图标与 tabBar 图标 |

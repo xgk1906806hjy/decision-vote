@@ -269,6 +269,16 @@
             </view>
         </view>
 
+        <!-- ===== 消息入口 ===== -->
+        <view class="card notice-entry" bindtap="goNotices">
+            <view class="flex-row">
+                <text class="section-title">消息</text>
+                <text class="notice-badge" wx:if="{{unreadCount > 0}}">{{unreadCount > 99 ? '99+' : unreadCount}}</text>
+                <view class="spacer"></view>
+                <text class="link-text">查看</text>
+            </view>
+        </view>
+
         <!-- ===== 我的举报 ===== -->
         <view class="card">
             <view class="flex-row" bindtap="toggleMyReports">

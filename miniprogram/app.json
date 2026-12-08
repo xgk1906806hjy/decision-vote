@@ -7,7 +7,8 @@
     "pages/profile/profile",
     "pages/login/login",
     "pages/agreement/agreement",
-    "pages/privacy/privacy"
+    "pages/privacy/privacy",
+    "pages/notices/notices"
   ],
   "window": {
     "navigationBarTitleText": "路口 · 人生决策",

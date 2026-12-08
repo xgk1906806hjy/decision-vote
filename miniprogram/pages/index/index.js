@@ -37,6 +37,8 @@ Page({
             this.loadScenes();
             this.loadFeed(true);
         }
+        // 未读消息红点：别人采纳了你的方案，回到首页就能看到
+        getApp().refreshNoticeBadge();
     },
 
     onPullDownRefresh() {

@@ -26,4 +26,26 @@ App({
             return profile;
         });
     },
+
+    /**
+     * 「我的」tab 上的未读红点。没有 token 时直接清掉，避免游客看到红点。
+     * 失败静默：红点不值得打扰用户。
+     */
+    refreshNoticeBadge() {
+        if (!api.getToken()) {
+            wx.removeTabBarBadge({ index: 2, fail() {} });
+            return Promise.resolve(0);
+        }
+        return api.noticeUnreadCount()
+            .then((res) => {
+                const count = (res && res.count) || 0;
+                if (count > 0) {
+                    wx.setTabBarBadge({ index: 2, text: count > 99 ? '99+' : String(count), fail() {} });
+                } else {
+                    wx.removeTabBarBadge({ index: 2, fail() {} });
+                }
+                return count;
+            })
+            .catch(() => 0);
+    },
 });

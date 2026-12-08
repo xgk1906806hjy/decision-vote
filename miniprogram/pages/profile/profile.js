@@ -66,6 +66,9 @@ Page({
         showReports: false,
         reportsLoading: false,
         reports: [],
+
+        // 未读消息
+        unreadCount: 0,
     },
 
     onLoad() {
@@ -74,6 +77,7 @@ Page({
         this.loadPending();
         this.loadSubscribeStatus();
         this.loadList(TAB_MINE);
+        this.loadUnread();
     },
 
     onShow() {
@@ -84,7 +88,9 @@ Page({
             this.loadPending();
             this.loadSubscribeStatus();
             this.loadList(this.data.activeTab);
+            this.loadUnread();
         }
+        getApp().refreshNoticeBadge();
     },
 
     // ---------- 开发期服务器地址 ----------
@@ -437,9 +443,27 @@ Page({
         });
     },
 
+    // ---------- 消息 ----------
+    goNotices() {
+        if (!api.getToken()) {
+            api.goLogin();
+            return;
+        }
+        wx.navigateTo({ url: '/pages/notices/notices' });
+    },
+
+    loadUnread() {
+        if (!api.getToken()) {
+            this.setData({ unreadCount: 0 });
+            return Promise.resolve();
+        }
+        return api.noticeUnreadCount()
+            .then((res) => this.setData({ unreadCount: (res && res.count) || 0 }))
+            .catch(() => {});
+    },
+
     // ---------- 我的举报 ----------
-    toggleMyReports() {
-        const next = !this.data.showReports;
+    toggleMyReports() {        const next = !this.data.showReports;
         this.setData({ showReports: next });
         if (next && this.data.reports.length === 0) {
             this.loadMyReports();

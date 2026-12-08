@@ -37,6 +37,7 @@ public class ReportAdminService {
     private final PostMapper postMapper;
     private final CommentMapper commentMapper;
     private final UserMapper userMapper;
+    private final NoticeService noticeService;
 
     public PageResult<ReportVO> list(int handled, int page, int size) {
         int safePage = Math.max(1, page);
@@ -135,6 +136,19 @@ public class ReportAdminService {
         report.setAction(action);
         report.setHandledAt(LocalDateTime.now());
         reportMapper.updateById(report);
+
+        // 回执：举报人需要知道结果，否则举报在提交那一刻就断掉了
+        Long jumpPostId = null;
+        if ("post".equals(report.getTargetType())) {
+            jumpPostId = report.getTargetId();
+        } else {
+            Comment target = commentMapper.selectById(report.getTargetId());
+            jumpPostId = target == null ? null : target.getPostId();
+        }
+        noticeService.push(report.getUserId(), null, NoticeService.TYPE_REPORT,
+                "你的举报已处理",
+                "hide".equals(action) ? "相关内容已隐藏，感谢你的反馈。" : "经核实该内容未违规，感谢你的反馈。",
+                report.getTargetType(), report.getTargetId(), jumpPostId);
     }
 
     private void hideTarget(String type, Long targetId) {

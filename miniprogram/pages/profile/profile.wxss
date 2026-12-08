@@ -280,9 +280,26 @@
     text-align: center;
 }
 
+/* 消息入口 */
+.notice-entry {
+    padding: 24rpx 28rpx;
+}
+
+.notice-badge {
+    min-width: 34rpx;
+    height: 34rpx;
+    line-height: 34rpx;
+    padding: 0 10rpx;
+    margin-left: 14rpx;
+    border-radius: 17rpx;
+    background: #B9562C;
+    color: #FFFDFB;
+    font-size: 20rpx;
+    text-align: center;
+}
+
 /* 我的举报 */
-.report-item {
-    border-top: 1rpx solid #F1E5D9;
+.report-item {    border-top: 1rpx solid #F1E5D9;
     padding: 20rpx 0;
 }
 

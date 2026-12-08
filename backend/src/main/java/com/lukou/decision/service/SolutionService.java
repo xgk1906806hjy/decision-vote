@@ -37,6 +37,7 @@ public class SolutionService {
     private final PostMapper postMapper;
     private final UserMapper userMapper;
     private final ContentAuditService audit;
+    private final NoticeService noticeService;
 
     @Transactional
     public Long create(Long postId, SolutionReq req, Long userId) {
@@ -178,6 +179,10 @@ public class SolutionService {
         target.setAdopted(1);
         solutionMapper.updateById(target);
         awardCredit(target.getUserId(), SceneService.primary(post.getScene()));
+        noticeService.push(target.getUserId(), userId, NoticeService.TYPE_ADOPTED,
+                "你的方案被采纳了",
+                "在《" + post.getTitle() + "》里，发起人采纳了你的方案，你获得一颗星星。",
+                "post", postId, postId);
     }
 
     /**

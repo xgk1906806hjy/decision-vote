@@ -31,6 +31,7 @@ public class CommentService {
     private final PostMapper postMapper;
     private final UserMapper userMapper;
     private final ContentAuditService audit;
+    private final NoticeService noticeService;
 
     @Transactional
     public CommentVO create(Long postId, CommentReq req, Long userId) {
@@ -55,7 +56,13 @@ public class CommentService {
         c.setOutcomeTag(req.getOutcomeTag());
         c.setAuthorType(authorType);
         c.setStatus(1);
+        c.setLikeCount(0);
         commentMapper.insert(c);
+
+        noticeService.push(post.getUserId(), userId, NoticeService.TYPE_COMMENT,
+                "你的决策收到一条新建议",
+                truncate(c.getContent(), 40),
+                "comment", c.getId(), postId);
 
         CommentVO vo = new CommentVO();
         vo.setId(c.getId());
@@ -97,8 +104,7 @@ public class CommentService {
 
     /**
      * 删除自己的建议。软删（deleted=1），列表查询由 @TableLogic 自动过滤。
-     */
-    @Transactional
+     */    @Transactional
     public void delete(Long commentId, Long userId) {
         Comment c = commentMapper.selectById(commentId);
         if (c == null) {
@@ -108,5 +114,12 @@ public class CommentService {
             throw new BusinessException(403, "只能删除自己提交的建议");
         }
         commentMapper.deleteById(commentId);
+    }
+
+    private String truncate(String s, int max) {
+        if (s == null) {
+            return "";
+        }
+        return s.length() <= max ? s : s.substring(0, max) + "…";
     }
 }

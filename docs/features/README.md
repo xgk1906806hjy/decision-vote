@@ -24,6 +24,7 @@
 | [F11](F11-内容安全与举报/功能逻辑说明.md) | 内容安全与举报 | `ContentAuditService` / `WxApiService` / `ReportService` / `ReportAdminService` / `WxCallbackController` | `pages/detail` 举报入口 / `admin/reports.html` | ✅ 已实现（含头像异步送审与回调；生产需配真实微信、`WX_MEDIA_TOKEN` 与 `ADMIN_TOKEN`） |
 | [F12](F12-前端工程骨架与请求层/功能逻辑说明.md) | 前端工程骨架与请求层 | — | `app.js` / `utils/api.js` / `app.wxss` | ✅ 已实现 |
 | [F13](F13-自定义场景标签/功能逻辑说明.md) | 自定义场景标签 | `SceneService` | `pages/create` / `pages/index` / `pages/cases` | ✅ 已实现 |
+| [F14](F14-站内通知/功能逻辑说明.md) | 站内通知 | `NoticeService` / `NoticeController` | `pages/notices` / `app.refreshNoticeBadge` / `pages/profile` | ✅ 已实现 |
 
 ## 约定
 

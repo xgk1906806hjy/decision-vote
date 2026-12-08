@@ -1,0 +1,44 @@
+<view class="page">
+    <view class="state-box" wx:if="{{viewState === 'loading'}}">
+        <text class="state-title">正在加载…</text>
+    </view>
+
+    <view class="guest-box" wx:elif="{{viewState === 'guest'}}">
+        <text class="guest-title">登录后查看消息</text>
+        <text class="guest-sub">方案被采纳、决策收到建议、举报被处理时，都会在这里提醒你</text>
+        <button class="primary-btn guest-btn" bindtap="goLogin">微信一键登录</button>
+    </view>
+
+    <view class="state-box" wx:elif="{{viewState === 'error'}}">
+        <text class="state-title">{{errorMessage}}</text>
+        <view class="state-retry" bindtap="handleRetry">点击重试</view>
+    </view>
+
+    <block wx:else>
+        <view class="empty-box" wx:if="{{list.length === 0}}">
+            <text class="empty-title">还没有消息</text>
+            <text class="empty-sub">方案被采纳、决策收到建议时会在这里通知你</text>
+        </view>
+
+        <view class="notice-item {{item.read ? '' : 'notice-unread'}}"
+              wx:for="{{list}}"
+              wx:key="id"
+              data-post="{{item.postId}}"
+              bindtap="goTarget">
+            <view class="flex-row">
+                <text class="notice-dot" wx:if="{{!item.read}}"></text>
+                <text class="notice-title">{{item.title}}</text>
+                <view class="spacer"></view>
+                <text class="muted notice-time">{{item.timeText}}</text>
+            </view>
+            <text class="body-text notice-content" wx:if="{{item.content}}">{{item.content}}</text>
+        </view>
+
+        <view class="list-more" wx:if="{{list.length > 0}}">
+            <text class="muted" wx:if="{{loading}}">加载中…</text>
+            <text class="muted" wx:elif="{{!hasMore}}">没有更多了</text>
+        </view>
+
+        <view class="bottom-space"></view>
+    </block>
+</view>
