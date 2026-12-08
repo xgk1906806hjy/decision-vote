@@ -205,6 +205,7 @@
                     <text class="comment-user">{{item.userName || '匿名用户'}}</text>
                     <text class="identity-badge {{item.authorType === 'experienced' ? 'identity-exp' : 'identity-pass'}}"
                           wx:if="{{item.authorType}}">{{item.authorType === 'experienced' ? '我经历过' : '路过'}}</text>
+                    <text class="identity-badge exp-real" wx:if="{{item.experienced}}">亲历此场景</text>
                     <text class="outcome-tag outcome-{{item.outcomeTag}} comment-tag"
                           wx:if="{{item.outcomeLabel}}">{{item.outcomeLabel}}</text>
                     <view class="spacer"></view>

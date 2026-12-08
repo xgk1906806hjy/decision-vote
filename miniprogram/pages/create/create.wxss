@@ -64,6 +64,15 @@
     margin-top: 8rpx;
 }
 
+/* 作者在本文场景有经历档案时的小标 */
+.exp-real {
+    color: #8A4B1E;
+    background: #FBEDE0;
+    border-radius: 6rpx;
+    padding: 1rpx 8rpx;
+    font-size: 20rpx;
+}
+
 /* ================= 选项 ================= */
 .option-row {
     display: flex;

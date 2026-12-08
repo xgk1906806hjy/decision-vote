@@ -65,6 +65,7 @@
                     <text class="outcome-tag outcome-{{item.outcome}}">{{item.outcomeLabel}}</text>
                 </view>
                 <text class="muted similar-meta">
+                    <block wx:if="{{item.authorExperienced}}"><text class="exp-real">亲历者</text> · </block>
                     <block wx:if="{{item.chosenLabel}}">最终选择：{{item.chosenLabel}} · </block>{{item.voteCount}} 人参与
                 </text>
             </view>

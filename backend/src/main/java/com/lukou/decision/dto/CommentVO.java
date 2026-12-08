@@ -19,4 +19,6 @@ public class CommentVO {
     private LocalDateTime createdAt;
     /** 是否为当前查看者自己发的，前端据此显示删除入口 */
     private Boolean mine;
+    /** 该建议者在本文场景上有经历档案（T-15），前端显示「亲历此场景」标识 */
+    private Boolean experienced;
 }

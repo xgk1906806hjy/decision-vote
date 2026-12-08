@@ -32,6 +32,7 @@ public class PostService {
     private final CommentLikeMapper commentLikeMapper;
     private final ContentAuditService audit;
     private final SceneService sceneService;
+    private final ExperienceService experienceService;
 
     @Transactional
     public Long create(CreatePostReq req, Long userId) {
@@ -195,13 +196,10 @@ public class PostService {
         vo.setAuthor(Objects.equals(post.getUserId(), userId));
 
         // 评论：首屏只带前 20 条，其余由 /posts/{id}/comments 分页拉取
-        List<Comment> comments = commentMapper.selectList(new LambdaQueryWrapper<Comment>()
-                .eq(Comment::getPostId, postId)
-                .eq(Comment::getStatus, 1)
-                .orderByAsc(Comment::getAuthorType)
-                .orderByDesc(Comment::getCreatedAt)
-                .last("limit 20"));
-        vo.setComments(buildComments(comments, userId));
+        // 排序与分页接口共用一条 SQL：本场景有亲历经历的建议者置顶（T-15）
+        List<Comment> comments = commentMapper.pageByPostWithExperience(
+                postId, sceneOf(post), 0, 20);
+        vo.setComments(buildComments(comments, userId, sceneOf(post)));
         vo.setCommentsHasMore(vo.getCommentCount() > comments.size());
 
         // 回访结果：多轮追踪下展示「最新一轮已答」的结果，未答的下一轮只标记为可继续更新
@@ -340,17 +338,19 @@ public class PostService {
         return result;
     }
 
-    private List<CommentVO> buildComments(List<Comment> comments, Long viewerId) {
+    private List<CommentVO> buildComments(List<Comment> comments, Long viewerId, String scene) {
         if (comments.isEmpty()) {
             return new ArrayList<>();
         }
-        // 过来人的建议优先展示；同身份内保持时间倒序
+        // T-15：本场景有亲历经历的建议者置顶，其次过来人优先，同组内时间倒序
+        Set<Long> userIds = comments.stream().map(Comment::getUserId).collect(Collectors.toSet());
+        Set<Long> experiencedIds = experienceService.experiencedUsers(userIds, scene);
         List<Comment> ordered = new ArrayList<>(comments);
         ordered.sort(Comparator
-                .comparing((Comment c) -> "experienced".equals(c.getAuthorType()) ? 0 : 1)
+                .comparing((Comment c) -> experiencedIds.contains(c.getUserId()) ? 0 : 1)
+                .thenComparing(c -> "experienced".equals(c.getAuthorType()) ? 0 : 1)
                 .thenComparing(Comment::getCreatedAt, Comparator.reverseOrder()));
 
-        Set<Long> userIds = comments.stream().map(Comment::getUserId).collect(Collectors.toSet());
         Map<Long, User> userMap = userMapper.selectBatchIds(userIds)
                 .stream().collect(Collectors.toMap(User::getId, u -> u));
 
@@ -385,6 +385,7 @@ public class PostService {
             vo.setLiked(likedIds.contains(c.getId()));
             vo.setCreatedAt(c.getCreatedAt());
             vo.setMine(Objects.equals(c.getUserId(), viewerId));
+            vo.setExperienced(experiencedIds.contains(c.getUserId()));
             list.add(vo);
         }
         return list;
@@ -399,14 +400,19 @@ public class PostService {
         if (post == null) {
             throw new BusinessException(404, "这个话题不存在或已删除");
         }
-        Page<Comment> p = commentMapper.selectPage(new Page<>(page, size),
-                new LambdaQueryWrapper<Comment>()
-                        .eq(Comment::getPostId, postId)
-                        .eq(Comment::getStatus, 1)
-                        .orderByAsc(Comment::getAuthorType)
-                        .orderByDesc(Comment::getCreatedAt));
-        return new PageResult<>(buildComments(p.getRecords(), viewerId), p.getTotal(),
-                page, size, (long) page * size < p.getTotal());
+        String scene = sceneOf(post);
+        List<Comment> records = commentMapper.pageByPostWithExperience(
+                postId, scene, (page - 1) * size, size);
+        Long total = commentMapper.selectCount(new LambdaQueryWrapper<Comment>()
+                .eq(Comment::getPostId, postId)
+                .eq(Comment::getStatus, 1));
+        return new PageResult<>(buildComments(records, viewerId, scene), total,
+                page, size, (long) page * size < total);
+    }
+
+    /** 帖子的场景标签串，供经历档案匹配使用；为空时 SQL 里的 FIND_IN_SET 恒为 0，不加权 */
+    private static String sceneOf(Post post) {
+        return post.getScene() == null ? "" : post.getScene();
     }
 
     private String effectiveStatus(Post post) {

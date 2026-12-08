@@ -539,6 +539,59 @@ def main():
           run_result.get("sent", 0) == 0 or run_result.get("status") != "ok",
           str(run_result))
 
+    print("26. 经历档案参与匹配")
+    # 新开一帖，避免历史建议干扰排序断言
+    exp_post = call("POST", "/posts", {
+        "title": "要不要跨专业考研（经历匹配冒烟 " + suffix + "）",
+        "content": "本科机械，想跨考计算机，担心三年后卷不过科班。",
+        "scene": "考研",
+        "anonymous": 0,
+        "options": ["跨考", "留在本专业"],
+    }, token_a)
+    exp_post_id = exp_post["id"]
+
+    d = call("POST", "/auth/login", {"code": "smoke-d-" + suffix})
+    token_d = d["token"]
+
+    # D 先发建议（无经历档案），B 后发（有同场景经历档案）
+    call("POST", f"/posts/{exp_post_id}/comments",
+         {"content": "D 的路过看法：别考了。", "authorType": "passerby"}, token_d)
+    call("POST", "/users/me/experiences",
+         {"scene": "考研", "choice": "二战上岸", "yearsAgo": 2, "outcome": "worth"}, token_b)
+    call("POST", f"/posts/{exp_post_id}/comments",
+         {"content": "B 亲历过：我二战上岸了。", "authorType": "passerby"}, token_b)
+
+    exp_detail = call("GET", f"/posts/{exp_post_id}", token=token_a)
+    comments = exp_detail["comments"]
+    check("建议返回 experienced 标记",
+          all(isinstance(c.get("experienced"), bool) for c in comments), str(comments))
+    b_comment = next((c for c in comments if "B 亲历过" in c["content"]), None)
+    d_comment = next((c for c in comments if "D 的路过" in c["content"]), None)
+    check("有同场景经历的建议者被标记", bool(b_comment) and b_comment["experienced"] is True,
+          str(b_comment and b_comment.get("experienced")))
+    check("无经历的建议者不标记", bool(d_comment) and d_comment["experienced"] is False,
+          str(d_comment and d_comment.get("experienced")))
+    check("亲历者建议排在同身份建议之前",
+          comments.index(b_comment) < comments.index(d_comment),
+          f"B={comments.index(b_comment)} D={comments.index(d_comment)}")
+
+    # 作者亲历 → 相似推荐加权
+    similar_before = call("GET", "/cases/similar?scene=考研&limit=20")
+    before_case = next((c for c in similar_before if c["postId"] == post_id), None)
+    check("相似推荐返回 authorExperienced 字段",
+          before_case is not None and "authorExperienced" in before_case, str(before_case))
+    base_score = before_case["similarity"] if before_case else 0
+
+    call("POST", "/users/me/experiences",
+         {"scene": "考研", "choice": "辞职读非全", "yearsAgo": 1, "outcome": "worth"}, token_a)
+    similar_after = call("GET", "/cases/similar?scene=考研&limit=20")
+    after_case = next((c for c in similar_after if c["postId"] == post_id), None)
+    check("作者亲历后标记为 true",
+          after_case is not None and after_case["authorExperienced"] is True, str(after_case))
+    check("作者亲历后相似度提升",
+          after_case is not None and after_case["similarity"] > base_score,
+          f"{base_score} -> {after_case and after_case['similarity']}")
+
     print()
     if FAILED:
         print(f"结果：{len(FAILED)} 项失败 -> {FAILED}")

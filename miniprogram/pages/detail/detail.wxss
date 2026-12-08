@@ -262,6 +262,13 @@
     background: #F5EBE1;
 }
 
+/* 系统判定的「亲历此场景」：来自经历档案，与用户自选的「我经历过」互补 */
+.exp-real {
+    color: #8A4B1E;
+    background: #FBEDE0;
+    border: 1rpx solid #EBD3BC;
+}
+
 .tag-picker {
     display: flex;
     flex-direction: row;

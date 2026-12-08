@@ -18,12 +18,14 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -38,6 +40,7 @@ public class CaseService {
     private final OptionMapper optionMapper;
     private final VoteMapper voteMapper;
     private final CommentMapper commentMapper;
+    private final ExperienceService experienceService;
 
     /**
      * 案例库：已回访（有结局）的决策，按场景、关键词、结局筛选。
@@ -115,11 +118,21 @@ public class CaseService {
     }
 
     /**
-     * 相似决策推荐：同场景的案例优先，其次按标题关键词重合度。
+     * 相似决策推荐：同场景的案例优先，其次作者本人亲历过该场景的（更可信），
+     * 最后按标题关键词重合度。
+     *
+     * <p>T-15：经历档案从「个人主页的装饰」变成排序因子——一个真在职场里做过选择的人
+     * 写下的结局，比只凭观察写的人更值得参考，所以给 +25 的权重。</p>
      */
     public List<CaseVO> similar(String scene, String keyword, int limit) {
         PageResult<CaseVO> base = list(1, 200, scene, null, null);
         List<CaseVO> cases = new ArrayList<>(base.getList());
+
+        // 一次查出这批作者的亲历场景，避免逐条查库
+        Map<Long, Set<String>> authorScenes = experienceService.scenesOf(
+                cases.stream().map(CaseVO::getAuthorId).filter(Objects::nonNull)
+                        .collect(Collectors.toSet()));
+
         for (CaseVO c : cases) {
             int score = (scene != null && SceneService.tags(c.getScene()).contains(scene.trim())) ? 60 : 0;
             if (keyword != null && !keyword.isBlank() && c.getTitle() != null) {
@@ -131,10 +144,17 @@ public class CaseService {
                 }
                 score += Math.min(hit * 5, 40);
             }
+            Set<String> own = authorScenes.get(c.getAuthorId());
+            if (own != null && !Collections.disjoint(own, SceneService.tags(c.getScene()))) {
+                c.setAuthorExperienced(true);
+                score += 25;
+            }
             c.setSimilarity(score);
         }
         return cases.stream()
-                .sorted(Comparator.comparingInt(CaseVO::getSimilarity).reversed())
+                .sorted(Comparator.comparingInt(CaseVO::getSimilarity).reversed()
+                        .thenComparing(CaseVO::getAnsweredAt,
+                                Comparator.nullsLast(Comparator.reverseOrder())))
                 .limit(limit)
                 .collect(Collectors.toList());
     }
@@ -232,6 +252,7 @@ public class CaseService {
         vo.setOutcomeNote(fu.getNote());
         vo.setAnsweredAt(fu.getAnsweredAt());
         vo.setSimilarity(similarity);
+        vo.setAuthorId(post.getUserId());
 
         if (fu.getChoseOptionId() != null) {
             Option chosen = optionMapper.selectById(fu.getChoseOptionId());
