@@ -30,6 +30,11 @@
                 <text class="muted">{{post.totalVoteCount}} 人参与 · {{post.commentCount}} 条建议</text>
             </view>
             <view class="report-row">
+                <button class="share-btn" open-type="share">分享给朋友</button>
+                <text class="fav-btn {{post.favorited ? 'fav-on' : ''}}" bindtap="toggleFavorite">
+                    {{post.favorited ? '★ 已收藏' : '☆ 收藏'}}
+                </text>
+                <view class="spacer"></view>
                 <text class="report-link" wx:if="{{!post.author}}" bindtap="onReport">举报该内容</text>
                 <text class="report-link danger-link" wx:if="{{post.author}}" bindtap="onDeletePost">删除这条决策</text>
             </view>

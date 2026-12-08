@@ -240,6 +240,8 @@
                       data-tab="mine" bindtap="onTabTap">我发起的</view>
                 <view class="tab {{activeTab === 'voted' ? 'tab-active' : ''}}"
                       data-tab="voted" bindtap="onTabTap">我参与过的</view>
+                <view class="tab {{activeTab === 'fav' ? 'tab-active' : ''}}"
+                      data-tab="fav" bindtap="onTabTap">我收藏的</view>
             </view>
 
             <view class="list-loading" wx:if="{{listLoading}}">
@@ -247,7 +249,7 @@
             </view>
 
             <view class="empty-line" wx:elif="{{posts.length === 0}}">
-                <text>{{activeTab === 'mine' ? '还没有发起过决策' : '还没有参与过别人的决策'}}</text>
+                <text>{{activeTab === 'mine' ? '还没有发起过决策' : (activeTab === 'fav' ? '还没有收藏过案例' : '还没有参与过别人的决策')}}</text>
             </view>
 
             <view class="post-row"

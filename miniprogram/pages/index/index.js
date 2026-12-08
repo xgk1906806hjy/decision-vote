@@ -7,6 +7,7 @@ Page({
     data: {
         scenes: SCENES,
         activeScene: '',
+        sort: 'latest',
         posts: [],
         page: 1,
         hasMore: true,
@@ -29,6 +30,17 @@ Page({
                 }
             })
             .catch(() => {});
+    },
+
+    onShareAppMessage() {
+        return {
+            title: '路口 · 看看别人怎么做人生决定',
+            path: '/pages/index/index',
+        };
+    },
+
+    onShareTimeline() {
+        return { title: '路口 · 看看别人怎么做人生决定' };
     },
 
     onShow() {
@@ -60,9 +72,16 @@ Page({
         this.loadFeed(true);
     },
 
+    onSortTap(e) {
+        const sort = e.currentTarget.dataset.sort;
+        if (sort === this.data.sort) return;
+        this.setData({ sort, posts: [], viewState: 'loading' });
+        this.loadFeed(true);
+    },
+
     loadFeed(reset) {
         const page = reset ? 1 : this.data.page + 1;
-        const params = { page, size: PAGE_SIZE };
+        const params = { page, size: PAGE_SIZE, sort: this.data.sort };
         if (this.data.activeScene) {
             params.scene = this.data.activeScene;
         }

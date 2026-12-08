@@ -257,10 +257,11 @@
 }
 
 .tab {
-    font-size: 28rpx;
+    flex: 1;
+    text-align: center;
+    font-size: 27rpx;
     color: #7F6C5C;
     padding: 16rpx 0;
-    margin-right: 44rpx;
     border-bottom: 4rpx solid transparent;
 }
 

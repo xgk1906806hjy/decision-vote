@@ -67,6 +67,9 @@ Page({
 
         // 举报
         reporting: false,
+
+        // 收藏
+        favoriting: false,
     },
 
     onLoad(options) {
@@ -373,6 +376,49 @@ Page({
     },
 
     /** 举报帖子 */
+    // ---------- 收藏 ----------
+    toggleFavorite() {
+        if (!api.getToken()) {
+            api.goLogin();
+            return;
+        }
+        if (this.data.favoriting) return;
+        this.setData({ favoriting: true });
+        api.toggleFavorite(this.data.postId)
+            .then((res) => {
+                const post = this.data.post || {};
+                const favorited = !!(res && res.favorited);
+                this.setData({
+                    post: Object.assign({}, post, { favorited }),
+                    favoriting: false,
+                });
+                wx.showToast({ title: favorited ? '已收藏' : '已取消收藏', icon: 'none' });
+            })
+            .catch((err) => {
+                this.setData({ favoriting: false });
+                wx.showToast({ title: err.msg || '操作失败', icon: 'none' });
+            });
+    },
+
+    // ---------- 分享 ----------
+    /** 转发给好友：标题用决策本身，比「路口」有信息量得多 */
+    onShareAppMessage() {
+        const post = this.data.post || {};
+        return {
+            title: post.title || '路口 · 人生决策',
+            path: '/pages/detail/detail?id=' + this.data.postId,
+        };
+    },
+
+    /** 分享到朋友圈 */
+    onShareTimeline() {
+        const post = this.data.post || {};
+        return {
+            title: post.title || '路口 · 人生决策',
+            query: 'id=' + this.data.postId,
+        };
+    },
+
     // ---------- 删除自己的内容 ----------
     /** 删除自己发起的决策：软删，返回上一页 */
     onDeletePost() {

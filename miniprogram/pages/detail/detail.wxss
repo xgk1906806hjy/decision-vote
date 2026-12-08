@@ -413,8 +413,36 @@
 /* ================= 举报 ================= */
 .report-row {
     display: flex;
+    align-items: center;
     justify-content: flex-end;
     margin-top: 16rpx;
+}
+
+/* 分享用 button 才能触发 open-type=share，样式上还原成文字链接 */
+.share-btn {
+    background: transparent;
+    border: none;
+    padding: 6rpx 0;
+    margin: 0;
+    line-height: 1.4;
+    font-size: 22rpx;
+    color: #B9562C;
+    letter-spacing: 1rpx;
+}
+
+.share-btn::after {
+    border: none;
+}
+
+.fav-btn {
+    font-size: 22rpx;
+    color: #B0A093;
+    padding: 6rpx 0 6rpx 28rpx;
+    letter-spacing: 1rpx;
+}
+
+.fav-btn.fav-on {
+    color: #C4643F;
 }
 
 .report-link {

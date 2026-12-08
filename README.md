@@ -148,17 +148,17 @@ decision-vote/
 │   ├── config.js                     后端地址（dev / lan / server / tunnel / prod + auto 自动选路）
 │   ├── utils/api.js                  请求封装 + 全部接口定义
 │   └── pages/
-│       ├── index/                    首页信息流（场景筛选、下拉刷新、上拉加载）
+│       ├── index/                    首页信息流（场景筛选、最新/最热排序、下拉刷新、上拉加载）
 │       ├── detail/                   决策详情（盲投、方案、建议、回访）
 │       ├── create/                   发起决策（选项动态增删、相似案例推荐）
 │       ├── cases/                    案例库（搜索、场景/结局筛选、分页、结局分布）
-│       ├── profile/                  我的（星星标签、经历档案、待回访、提醒、消息、举报）
+│       ├── profile/                  我的（星星标签、经历档案、待回访、收藏、消息、举报）
 │       ├── login/                    微信登录（协议勾选、头像昵称选填）
 │       ├── agreement/                用户协议全文
 │       ├── privacy/                  隐私政策全文
 │       └── notices/                  站内通知（采纳 / 建议 / 举报回执）
 ├── scripts/
-│   ├── smoke_test.py                 接口链路自测（86 项断言，可传根地址跑远程）
+│   ├── smoke_test.py                 接口链路自测（95 项断言，可传根地址跑远程）
 │   ├── server_setup.sh               服务器一键部署（Nginx + systemd + 库 + 备份，幂等）
 │   ├── tunnel.sh                     公网隧道（域名轮换时自动写回 config.js）
 │   └── usb.sh                        USB 直连（adb reverse，手机走流量时最稳）
@@ -321,9 +321,11 @@ systemctl restart decision-vote
 | 上传 | POST | `/api/files/avatar` | ✓ | 头像上传（jpg/png/webp ≤2MB，按文件头判类型） |
 | 场景 | GET | `/api/scenes` | ✗ | 预设 8 个 + 站内热门自定义场景 |
 | 决策 | POST | `/api/posts` | ✓ | 发起决策（标题/描述/场景/2–6 选项/匿名/期限） |
-| 决策 | GET | `/api/posts/feed` | ○ | 信息流分页，可按场景筛选 |
+| 决策 | GET | `/api/posts/feed` | ○ | 信息流分页，可按场景筛选，`sort=latest/hot` |
 | 决策 | GET | `/api/posts/{id}` | ○ | 详情聚合：选项、票数（受盲投控制）、方案、建议、回访 |
 | 决策 | DELETE | `/api/posts/{id}` | ✓ | 删除自己发起的决策（软删） |
+| 收藏 | POST | `/api/favorites/{postId}/toggle` | ✓ | 收藏/取消收藏，幂等 |
+| 收藏 | GET | `/api/favorites` | ✓ | 我的收藏（按收藏时间倒序） |
 | 决策 | GET | `/api/posts/mine` | ✓ | 我发起的 |
 | 决策 | GET | `/api/posts/voted` | ✓ | 我参与过的 |
 | 投票 | POST | `/api/posts/{id}/vote` | ✓ | 投票，唯一约束防重复，返回揭晓后的详情 |
@@ -421,7 +423,7 @@ systemctl restart decision-vote
 | 后端接口 | ✅ 15 个 Controller、33 个接口，编译通过 |
 | 数据库 | ✅ 15 张表，已初始化 |
 | 小程序页面 | ✅ 首页 / 详情 / 发起 / 案例库 / 我的 / 登录 / 用户协议 / 隐私政策 八页齐全 |
-| 接口联调 | ✅ `smoke_test.py` 86 项断言全通过 |
+| 接口联调 | ✅ `smoke_test.py` 95 项断言全通过 |
 | 真机验证 | ✅ 真机走公网服务器跑通（首页、详情、登录、头像均正常） |
 | 生产部署 | ✅ 已部署到公网服务器（Nginx 反代 + systemd + 每日备份），`scripts/server_setup.sh` 幂等可重跑 |
 | 视觉 | ✅ 暖色调（赤陶橙 + 米白）、应用图标与 tabBar 图标 |

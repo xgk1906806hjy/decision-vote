@@ -105,7 +105,16 @@ public class PostService {
         return post.getId();
     }
 
-    public PageResult<PostCardVO> feed(int page, int size, String scene, Long userId) {
+    /**
+     * 信息流。sort=latest（默认）按时间倒序；sort=hot 按「票数×3 + 建议数×2 + 新鲜度」加权。
+     *
+     * 热度用内存排序而不是 SQL：候选窗口固定 300 条，量级小；
+     * 换成 SQL 需要两个相关子查询，索引不友好，收益不抵复杂度。
+     */
+    public PageResult<PostCardVO> feed(int page, int size, String scene, Long userId, String sort) {
+        if ("hot".equalsIgnoreCase(sort)) {
+            return hotFeed(page, size, scene, userId);
+        }
         LambdaQueryWrapper<Post> qw = new LambdaQueryWrapper<>();
         if (scene != null && !scene.isBlank()) {
             // 多标签逗号分隔，命中其中任一即算
@@ -116,6 +125,31 @@ public class PostService {
         Page<Post> p = postMapper.selectPage(new Page<>(page, size), qw);
         List<PostCardVO> cards = buildCards(p.getRecords(), userId);
         return new PageResult<>(cards, p.getTotal(), page, size, page * size < p.getTotal());
+    }
+
+    /** 热度流：取最近 300 条候选，算分后内存分页 */
+    private PageResult<PostCardVO> hotFeed(int page, int size, String scene, Long userId) {
+        LambdaQueryWrapper<Post> qw = new LambdaQueryWrapper<>();
+        if (scene != null && !scene.isBlank()) {
+            qw.apply("FIND_IN_SET({0}, scene)", scene.trim());
+        }
+        qw.orderByDesc(Post::getCreatedAt).last("limit 300");
+
+        List<PostCardVO> cards = buildCards(postMapper.selectList(qw), userId);
+        LocalDateTime now = LocalDateTime.now();
+        cards.sort(Comparator.comparingInt((PostCardVO c) -> {
+            int score = c.getTotalVoteCount() * 3 + c.getCommentCount() * 2;
+            if (c.getCreatedAt() != null) {
+                long hours = java.time.Duration.between(c.getCreatedAt(), now).toHours();
+                // 三天内线性衰减：刚发的加 72 分，三天后归零
+                score += (int) Math.max(0, 72 - hours);
+            }
+            return score;
+        }).reversed());
+
+        int from = Math.min((page - 1) * size, cards.size());
+        int to = Math.min(from + size, cards.size());
+        return new PageResult<>(cards.subList(from, to), cards.size(), page, size, to < cards.size());
     }
 
     /**
@@ -197,7 +231,8 @@ public class PostService {
 
     // ---------------- 内部组装 ----------------
 
-    private List<PostCardVO> buildCards(List<Post> posts, Long userId) {
+    /** 批量组装卡片：选项、票数、盲投判定、评论数一次查完。收藏列表也复用。 */
+    public List<PostCardVO> buildCards(List<Post> posts, Long userId) {
         if (posts == null || posts.isEmpty()) {
             return new ArrayList<>();
         }

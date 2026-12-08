@@ -43,6 +43,17 @@ Page({
             .catch(() => {});
     },
 
+    onShareAppMessage() {
+        return {
+            title: '路口案例库 · 都是走完一条路的人',
+            path: '/pages/cases/cases',
+        };
+    },
+
+    onShareTimeline() {
+        return { title: '路口案例库 · 都是走完一条路的人' };
+    },
+
     onShow() {
         if (this.data.viewState === 'ready' || this.data.viewState === 'empty') {
             this.loadScenes();

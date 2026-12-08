@@ -14,6 +14,14 @@
         </view>
     </scroll-view>
 
+    <!-- 排序：最新 / 最热。最热 = 票数×3 + 建议数×2 + 三天内新鲜度 -->
+    <view class="sort-bar">
+        <text class="sort-item {{sort === 'latest' ? 'sort-active' : ''}}"
+              data-sort="latest" bindtap="onSortTap">最新</text>
+        <text class="sort-item {{sort === 'hot' ? 'sort-active' : ''}}"
+              data-sort="hot" bindtap="onSortTap">最热</text>
+    </view>
+
     <view class="state-box" wx:if="{{viewState === 'loading'}}">
         <text class="state-title">正在加载…</text>
     </view>

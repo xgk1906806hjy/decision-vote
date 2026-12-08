@@ -391,6 +391,10 @@ const api = {
     similarCases: (params) => request('/cases/similar', { data: params }),
     caseStats: (params) => request('/cases/stats', { data: params }),
 
+    // 收藏
+    toggleFavorite: (postId) => request('/favorites/' + postId + '/toggle', { method: 'POST' }),
+    favorites: (params) => request('/favorites', { data: params }),
+
     // 站内通知
     notices: (params) => request('/notices', { data: params }),
     noticeUnreadCount: () => request('/notices/unread-count'),

@@ -14,6 +14,8 @@ public class PostDetailVO extends PostCardVO {
     private List<CommentVO> comments;
     /** 首屏只带前 20 条，是否还有更多 */
     private boolean commentsHasMore;
+    /** 当前查看者是否收藏了这条决策 */
+    private boolean favorited;
     /**
      * 帖主最终选择（回访结果），没有填过则为 null
      */

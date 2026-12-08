@@ -244,6 +244,25 @@ button {
     box-shadow: 0 4rpx 14rpx rgba(179, 78, 34, 0.2);
 }
 
+/* ================= 排序切换 ================= */
+.sort-bar {
+    display: flex;
+    padding: 0 28rpx 12rpx;
+}
+
+.sort-item {
+    font-size: 25rpx;
+    color: #958070;
+    margin-right: 32rpx;
+    padding-bottom: 4rpx;
+}
+
+.sort-item.sort-active {
+    color: #B9562C;
+    font-weight: 500;
+    border-bottom: 4rpx solid #B9562C;
+}
+
 /* ================= 状态区补充 ================= */
 .state-sub {
     font-size: 24rpx;

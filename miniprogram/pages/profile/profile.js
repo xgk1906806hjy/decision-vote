@@ -15,6 +15,7 @@ const YEAR_VALUES = [1, 2, 4, 8];
 
 const TAB_MINE = 'mine';
 const TAB_VOTED = 'voted';
+const TAB_FAV = 'fav';
 const PAGE_SIZE = 20;
 
 const OUTCOME_LABELS = { worth: '值得', regret: '后悔', watching: '观察中' };
@@ -254,9 +255,14 @@ Page({
     loadList(tab, append) {
         const page = append ? (this.data.listPage || 1) + 1 : 1;
         this.setData(append ? { listLoadingMore: true } : { listLoading: true });
-        const request = tab === TAB_MINE
-            ? api.myPosts({ page, size: PAGE_SIZE })
-            : api.myVoted({ page, size: PAGE_SIZE });
+        let request;
+        if (tab === TAB_MINE) {
+            request = api.myPosts({ page, size: PAGE_SIZE });
+        } else if (tab === TAB_FAV) {
+            request = api.favorites({ page, size: PAGE_SIZE });
+        } else {
+            request = api.myVoted({ page, size: PAGE_SIZE });
+        }
         return request
             .then((result) => {
                 const incoming = (result.list || []).map((p) => Object.assign({}, p, {

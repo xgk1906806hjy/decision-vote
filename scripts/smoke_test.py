@@ -471,6 +471,31 @@ def main():
     else:
         check("找到待处理举报", False, "列表里没有目标举报")
 
+    print("23. 收藏与首页排序")
+    fav = call("POST", f"/favorites/{post_id}/toggle", token=token_b)
+    check("收藏成功", fav["favorited"] is True)
+    fav_detail = call("GET", f"/posts/{post_id}", token=token_b)
+    check("详情返回已收藏标记", fav_detail["favorited"] is True)
+    fav_list = call("GET", "/favorites?page=1&size=10", token=token_b)
+    check("收藏列表包含该帖", any(p["id"] == post_id for p in fav_list["list"]))
+    fav2 = call("POST", f"/favorites/{post_id}/toggle", token=token_b)
+    check("再次点击取消收藏", fav2["favorited"] is False)
+    fav_list2 = call("GET", "/favorites?page=1&size=10", token=token_b)
+    check("取消后不在收藏列表", all(p["id"] != post_id for p in fav_list2["list"]))
+    try:
+        call("POST", f"/favorites/{post_id}/toggle")
+        check("未登录不能收藏", False, "居然成功了")
+    except RuntimeError:
+        check("未登录不能收藏", True)
+
+    latest = call("GET", "/posts/feed?page=1&size=5&sort=latest", token=token_b)
+    hot = call("GET", "/posts/feed?page=1&size=5&sort=hot", token=token_b)
+    check("两种排序都返回列表",
+          isinstance(latest["list"], list) and isinstance(hot["list"], list))
+    check("热度排序返回非空", len(hot["list"]) > 0, str(len(hot["list"])))
+    hot_ids = [p["id"] for p in hot["list"]]
+    check("热度排序无重复", len(hot_ids) == len(set(hot_ids)))
+
     print()
     if FAILED:
         print(f"结果：{len(FAILED)} 项失败 -> {FAILED}")
