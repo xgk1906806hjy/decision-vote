@@ -26,6 +26,7 @@ public class PostService {
     private final CommentMapper commentMapper;
     private final UserMapper userMapper;
     private final FollowUpMapper followUpMapper;
+    private final CommentLikeMapper commentLikeMapper;
     private final ContentAuditService audit;
     private final SceneService sceneService;
 
@@ -148,13 +149,15 @@ public class PostService {
         vo.setContent(post.getContent());
         vo.setAuthor(Objects.equals(post.getUserId(), userId));
 
-        // 评论
+        // 评论：首屏只带前 20 条，其余由 /posts/{id}/comments 分页拉取
         List<Comment> comments = commentMapper.selectList(new LambdaQueryWrapper<Comment>()
                 .eq(Comment::getPostId, postId)
                 .eq(Comment::getStatus, 1)
+                .orderByAsc(Comment::getAuthorType)
                 .orderByDesc(Comment::getCreatedAt)
-                .last("limit 100"));
+                .last("limit 20"));
         vo.setComments(buildComments(comments, userId));
+        vo.setCommentsHasMore(vo.getCommentCount() > comments.size());
 
         // 回访结果
         FollowUp fu = followUpMapper.selectOne(new LambdaQueryWrapper<FollowUp>()
@@ -298,6 +301,16 @@ public class PostService {
                 : optionMapper.selectBatchIds(optionIds).stream()
                 .collect(Collectors.toMap(Option::getId, Option::getLabel));
 
+        // 当前查看者点过赞的建议，用于渲染 ♥ 状态
+        Set<Long> likedIds = new HashSet<>();
+        if (viewerId != null) {
+            List<Long> commentIds = comments.stream().map(Comment::getId).collect(Collectors.toList());
+            commentLikeMapper.selectList(new LambdaQueryWrapper<CommentLike>()
+                            .eq(CommentLike::getUserId, viewerId)
+                            .in(CommentLike::getCommentId, commentIds))
+                    .forEach(l -> likedIds.add(l.getCommentId()));
+        }
+
         List<CommentVO> list = new ArrayList<>();
         for (Comment c : ordered) {
             CommentVO vo = new CommentVO();
@@ -309,11 +322,32 @@ public class PostService {
             vo.setOutcomeTag(c.getOutcomeTag());
             vo.setAuthorType(c.getAuthorType());
             vo.setOptionLabel(c.getOptionId() == null ? null : optionLabel.get(c.getOptionId()));
+            vo.setLikeCount(c.getLikeCount() == null ? 0 : c.getLikeCount());
+            vo.setLiked(likedIds.contains(c.getId()));
             vo.setCreatedAt(c.getCreatedAt());
             vo.setMine(Objects.equals(c.getUserId(), viewerId));
             list.add(vo);
         }
         return list;
+    }
+
+    /**
+     * 建议分页：详情首屏只带前 20 条，翻页走这个接口。
+     * 排序与首屏一致——过来人优先，其次时间倒序，这样翻页不会出现顺序错乱。
+     */
+    public PageResult<CommentVO> commentPage(Long postId, int page, int size, Long viewerId) {
+        Post post = postMapper.selectById(postId);
+        if (post == null) {
+            throw new BusinessException(404, "这个话题不存在或已删除");
+        }
+        Page<Comment> p = commentMapper.selectPage(new Page<>(page, size),
+                new LambdaQueryWrapper<Comment>()
+                        .eq(Comment::getPostId, postId)
+                        .eq(Comment::getStatus, 1)
+                        .orderByAsc(Comment::getAuthorType)
+                        .orderByDesc(Comment::getCreatedAt));
+        return new PageResult<>(buildComments(p.getRecords(), viewerId), p.getTotal(),
+                page, size, (long) page * size < p.getTotal());
     }
 
     private String effectiveStatus(Post post) {

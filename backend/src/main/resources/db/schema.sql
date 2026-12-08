@@ -90,6 +90,7 @@ CREATE TABLE IF NOT EXISTS dv_comment (
     outcome_tag VARCHAR(16)  DEFAULT NULL COMMENT '给建议的人自己的结果：worth/regret/watching',
     author_type VARCHAR(16)  NOT NULL DEFAULT 'passerby' COMMENT 'experienced=我经历过 passerby=我只是路过',
     status      TINYINT      NOT NULL DEFAULT 1 COMMENT '1=正常 0=隐藏',
+    like_count  INT          NOT NULL DEFAULT 0 COMMENT '点赞数，冗余计数',
     created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     deleted     TINYINT      NOT NULL DEFAULT 0,
     PRIMARY KEY (id),
@@ -170,6 +171,17 @@ CREATE TABLE IF NOT EXISTS dv_solution_like (
     PRIMARY KEY (id),
     UNIQUE KEY uk_solution_user (solution_id, user_id)
 ) ENGINE = InnoDB COMMENT ='方案点赞';
+
+-- 建议点赞：一人一条一次，重复点赞视为取消
+CREATE TABLE IF NOT EXISTS dv_comment_like (
+    id         BIGINT   NOT NULL AUTO_INCREMENT,
+    comment_id BIGINT   NOT NULL,
+    user_id    BIGINT   NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_comment_user (comment_id, user_id),
+    KEY idx_comment (comment_id)
+) ENGINE = InnoDB COMMENT ='建议点赞';
 
 -- 用户星星与系统标签：采纳一次得一颗星，并按场景累计标签
 CREATE TABLE IF NOT EXISTS dv_user_credit (

@@ -397,6 +397,43 @@ def main():
     check("同一微信号可重新注册", c2["newUser"] is True and c2["userId"] != c["userId"],
           f"{c['userId']} -> {c2['userId']}")
 
+    print("20. 建议分页与点赞")
+    pg = call("POST", "/posts", {
+        "title": "建议分页测试（冒烟 " + suffix + "）",
+        "content": "这条帖子专门用来堆建议，验证首屏 20 条 + 翻页。",
+        "scene": "其他",
+        "options": ["甲", "乙"],
+    }, token_a)
+    pg_id = pg["id"]
+    for i in range(22):
+        call("POST", f"/posts/{pg_id}/comments",
+             {"content": f"分页建议 {i}（{suffix}）", "authorType": "passerby"}, token_a)
+    first = call("GET", f"/posts/{pg_id}", token=token_a)
+    check("首屏建议最多 20 条", len(first["comments"]) == 20, str(len(first["comments"])))
+    check("首屏标记还有更多", first["commentsHasMore"] is True)
+    page2 = call("GET", f"/posts/{pg_id}/comments?page=2&size=20", token=token_a)
+    check("第二页返回剩余建议", len(page2["list"]) == 2, str(len(page2["list"])))
+    check("第二页标记到底", page2["hasMore"] is False)
+
+    cid = first["comments"][0]["id"]
+    r1 = call("POST", f"/comments/{cid}/like", token=token_b)
+    check("建议点赞成功", r1["liked"] is True)
+    d1 = call("GET", f"/posts/{pg_id}", token=token_b)
+    liked_item = next(c for c in d1["comments"] if c["id"] == cid)
+    check("点赞后计数 +1 且 liked=true",
+          liked_item["likeCount"] == 1 and liked_item["liked"] is True, str(liked_item))
+    r2 = call("POST", f"/comments/{cid}/like", token=token_b)
+    check("再次点赞即取消", r2["liked"] is False)
+    d2 = call("GET", f"/posts/{pg_id}", token=token_b)
+    unliked_item = next(c for c in d2["comments"] if c["id"] == cid)
+    check("取消后计数归零",
+          unliked_item["likeCount"] == 0 and unliked_item["liked"] is False, str(unliked_item))
+    try:
+        call("POST", f"/comments/{cid}/like")
+        check("未登录不能点赞建议", False, "居然成功了")
+    except RuntimeError:
+        check("未登录不能点赞建议", True)
+
     print()
     if FAILED:
         print(f"结果：{len(FAILED)} 项失败 -> {FAILED}")

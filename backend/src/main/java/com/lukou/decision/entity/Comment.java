@@ -22,6 +22,8 @@ public class Comment {
     private String outcomeTag;
     private String authorType;
     private Integer status;
+    /** 点赞数，冗余计数，由 dv_comment_like 增减维护 */
+    private Integer likeCount;
     private LocalDateTime createdAt;
 
     @TableLogic

@@ -53,6 +53,11 @@ Page({
         outcomeTag: '',
         commentAuthorType: '',
 
+        // 建议分页（首屏 20 条，其余按需加载）
+        commentsPage: 1,
+        commentsHasMore: false,
+        loadingMoreComments: false,
+
         // 回访输入（仅发起者可见）
         showFollowUp: false,
         followOutcome: 'worth',
@@ -90,6 +95,8 @@ Page({
                     followChosenId: post.chosenOptionId || null,
                     followOutcome: post.outcome || 'worth',
                     followNote: post.outcomeNote || '',
+                    commentsPage: 1,
+                    commentsHasMore: !!post.commentsHasMore,
                     viewState: 'ready',
                 });
             })
@@ -253,11 +260,66 @@ Page({
                 wx.showToast({ title: '建议已发布', icon: 'success' });
                 return api.detail(this.data.postId);
             })
-            .then((post) => this.setData({ post: decorate(post) }))
+            .then((post) => this.setData({
+                post: decorate(post),
+                commentsPage: 1,
+                commentsHasMore: !!post.commentsHasMore,
+            }))
             .catch((err) => {
                 this.setData({ addingComment: false });
                 wx.showToast({ title: err.msg || '发布失败', icon: 'none' });
             });
+    },
+
+    /** 追加下一页建议 */
+    loadMoreComments() {
+        if (this.data.loadingMoreComments || !this.data.commentsHasMore) return;
+        const page = this.data.commentsPage + 1;
+        this.setData({ loadingMoreComments: true });
+        api.commentPage(this.data.postId, { page, size: 20 })
+            .then((result) => {
+                const incoming = (result.list || []).map((c) => Object.assign({}, c, {
+                    outcomeLabel: OUTCOME_LABELS[c.outcomeTag] || '',
+                    timeText: formatTime(c.createdAt),
+                }));
+                const post = this.data.post || {};
+                this.setData({
+                    post: Object.assign({}, post, {
+                        comments: (post.comments || []).concat(incoming),
+                    }),
+                    commentsPage: page,
+                    commentsHasMore: !!result.hasMore,
+                    loadingMoreComments: false,
+                });
+            })
+            .catch((err) => {
+                this.setData({ loadingMoreComments: false });
+                wx.showToast({ title: err.msg || '加载失败', icon: 'none' });
+            });
+    },
+
+    /** 建议点赞，就地更新那一条，避免整页重载 */
+    likeComment(e) {
+        if (!api.getToken()) {
+            api.goLogin();
+            return;
+        }
+        const id = Number(e.currentTarget.dataset.id);
+        api.likeComment(id)
+            .then((res) => {
+                const post = this.data.post || {};
+                const comments = (post.comments || []).map((c) => {
+                    if (c.id !== id) return c;
+                    const liked = !!(res && res.liked);
+                    const base = c.likeCount || 0;
+                    return Object.assign({}, c, {
+                        liked,
+                        likeCount: Math.max(0, base + (liked ? 1 : -1)),
+                    });
+                });
+                this.setData({ post: Object.assign({}, post, { comments }) });
+            })
+            .catch((err) => wx.showToast({ title: err.msg || '操作失败', icon: 'none' }));
     },
 
     // ---------- 回访 ----------

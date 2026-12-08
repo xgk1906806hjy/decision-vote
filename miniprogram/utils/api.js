@@ -358,6 +358,8 @@ const api = {
         method: 'POST', data: { optionId },
     }),
     comments: (id, data) => request('/posts/' + id + '/comments', { method: 'POST', data }),
+    commentPage: (id, params) => request('/posts/' + id + '/comments', { data: params }),
+    likeComment: (id) => request('/comments/' + id + '/like', { method: 'POST' }),
     deleteComment: (id) => request('/comments/' + id, { method: 'DELETE' }),
 
     // 举报（targetType: post / comment）

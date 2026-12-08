@@ -1,15 +1,19 @@
 package com.lukou.decision.service;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.lukou.decision.common.BusinessException;
 import com.lukou.decision.dto.CommentReq;
 import com.lukou.decision.dto.CommentVO;
 import com.lukou.decision.entity.Comment;
+import com.lukou.decision.entity.CommentLike;
 import com.lukou.decision.entity.Post;
 import com.lukou.decision.entity.User;
+import com.lukou.decision.mapper.CommentLikeMapper;
 import com.lukou.decision.mapper.CommentMapper;
 import com.lukou.decision.mapper.PostMapper;
 import com.lukou.decision.mapper.UserMapper;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,6 +27,7 @@ public class CommentService {
     private static final Set<String> AUTHOR_TYPES = Set.of("experienced", "passerby");
 
     private final CommentMapper commentMapper;
+    private final CommentLikeMapper likeMapper;
     private final PostMapper postMapper;
     private final UserMapper userMapper;
     private final ContentAuditService audit;
@@ -62,6 +67,32 @@ public class CommentService {
         vo.setAuthorType(c.getAuthorType());
         vo.setCreatedAt(c.getCreatedAt());
         return vo;
+    }
+
+    /**
+     * 建议点赞：同一用户重复调用视为取消（与方案点赞一致）。
+     * 返回 true 表示当前是「已点赞」状态。
+     */
+    @Transactional
+    public boolean like(Long commentId, Long userId) {
+        Comment c = commentMapper.selectById(commentId);
+        if (c == null || (c.getStatus() != null && c.getStatus() == 0)) {
+            throw new BusinessException(404, "这条建议不存在");
+        }
+        CommentLike like = new CommentLike();
+        like.setCommentId(commentId);
+        like.setUserId(userId);
+        try {
+            likeMapper.insert(like);
+            likeMapper.incrementLike(commentId);
+            return true;
+        } catch (DuplicateKeyException e) {
+            likeMapper.delete(new LambdaQueryWrapper<CommentLike>()
+                    .eq(CommentLike::getCommentId, commentId)
+                    .eq(CommentLike::getUserId, userId));
+            likeMapper.decrementLike(commentId);
+            return false;
+        }
     }
 
     /**

@@ -335,6 +335,25 @@
     padding: 6rpx 0 6rpx 24rpx;
 }
 
+.comment-like {
+    font-size: 22rpx;
+    color: #B0A093;
+    padding: 6rpx 24rpx 6rpx 0;
+}
+
+.comment-like.liked {
+    color: #C4643F;
+}
+
+.more-comments {
+    margin-top: 20rpx;
+    padding: 20rpx 0;
+    text-align: center;
+    font-size: 24rpx;
+    color: #B9562C;
+    border-top: 1rpx solid #F1E5D9;
+}
+
 /* ================= 回访 ================= */
 .follow-label {
     font-size: 24rpx;

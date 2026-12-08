@@ -12,6 +12,8 @@ public class PostDetailVO extends PostCardVO {
     private String content;
     private boolean author;
     private List<CommentVO> comments;
+    /** 首屏只带前 20 条，是否还有更多 */
+    private boolean commentsHasMore;
     /**
      * 帖主最终选择（回访结果），没有填过则为 null
      */
